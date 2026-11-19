@@ -56,4 +56,5 @@ abstract final class AppRoutes {
   static const engagement = '/engagement';
   static const build = '/build';
   static const house = '/house';
+  static const sitemart = '/sitemart'; // SiteMart, the construction marketplace
 }

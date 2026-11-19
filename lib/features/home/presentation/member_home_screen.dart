@@ -17,6 +17,7 @@ import '../../workspace/data/workspace_data.dart';
 import '../../workspace/presentation/home_inbox.dart';
 import '../../account/presentation/extra_screens.dart' show notificationsProvider;
 import '../../directory/presentation/baid_bot.dart';
+import '../../sitemart/presentation/sitemart_widgets.dart' show SiteMartHomeCard;
 
 /// Numbers for the member Home (website js/dash.js HOME[role]); null means
 /// "couldn't load" and shows as a dash, never a made-up figure.
@@ -182,6 +183,7 @@ class MemberHomeScreen extends ConsumerWidget {
           ]),
         ]);
     }
+    body.add(const SiteMartHomeCard());
     body.add(HomeInbox(type: type));
     return Scaffold(
       body: SafeArea(

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/sitemart/presentation/sitemart_account.dart';
+import '../../features/sitemart/presentation/sitemart_screens.dart';
 import '../../features/account/presentation/extra_screens.dart';
 import '../../features/account/presentation/profile_pages.dart';
 import '../../features/account/presentation/profile_pages_b.dart';
@@ -113,6 +115,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.companyBilling,
         builder: (context, state) => const PlansBillingScreen(),
       ),
+      // SiteMart, BAID X's construction marketplace (the website's sites/sitemart), full screen
+      GoRoute(path: AppRoutes.sitemart, builder: (context, state) => const SiteMartHomeScreen()),
+      GoRoute(
+        path: '${AppRoutes.sitemart}/browse/:kind',
+        builder: (context, state) => SiteMartBrowseScreen(
+          kind: state.pathParameters['kind'] == 'equipment' ? 'equipment' : 'material',
+          category: state.uri.queryParameters['cat'] ?? '',
+          deal: state.uri.queryParameters['deal'] ?? '',
+          q: state.uri.queryParameters['q'] ?? '',
+        ),
+      ),
+      GoRoute(path: '${AppRoutes.sitemart}/search', builder: (context, state) => SiteMartSearchScreen(q: (state.uri.queryParameters['q'] ?? '').trim())),
+      GoRoute(
+        path: '${AppRoutes.sitemart}/item/:kind/:id',
+        builder: (context, state) => SiteMartItemScreen(kind: state.pathParameters['kind'] == 'equipment' ? 'equipment' : 'material', id: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '${AppRoutes.sitemart}/supplier/:id', builder: (context, state) => SiteMartSupplierScreen(id: state.pathParameters['id']!)),
+      GoRoute(path: '${AppRoutes.sitemart}/property', builder: (context, state) => const SiteMartPropertyScreen()),
+      GoRoute(path: '${AppRoutes.sitemart}/logistics', builder: (context, state) => const SiteMartLogisticsScreen()),
+      GoRoute(path: '${AppRoutes.sitemart}/account', builder: (context, state) => const SiteMartAccountScreen()),
       // a chat thread and Post a job open full screen, like the website
       GoRoute(
         path: '/messages/:id',

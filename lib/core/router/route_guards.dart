@@ -31,6 +31,8 @@ bool isPublicBrowse(String path) {
   }
   if (path.startsWith('/workers/') && path != AppRoutes.editWorker) return true;
   if (path.startsWith('/businesses/')) return true;
+  // SiteMart is a public storefront; its dashboard asks visitors to sign in itself
+  if (path == AppRoutes.sitemart || path.startsWith('${AppRoutes.sitemart}/')) return true;
   if (path.startsWith('/listings/') &&
       path != AppRoutes.createListing &&
       !path.endsWith('/edit')) {
