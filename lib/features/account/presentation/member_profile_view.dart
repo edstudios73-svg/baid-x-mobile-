@@ -111,7 +111,7 @@ class MemberProfileView extends ConsumerWidget {
               for (final g in groups) ...[_Label(g.$1), _Rows(g.$2)],
               const _Label('Sign-in and security'),
               _Rows([
-                ('Add email', 'Add your own email address. None is set for you.', () => openAddEmail(context, type: type)),
+                ('Add email', 'Verify the email address for this account.', () => openAddEmail(context, type: type)),
                 ('Change phone', 'Update the mobile number linked to this account.', () => openChangePhone(context)),
                 ('Switch account', 'Use another account on this device.', () async {
                   await ref.read(authRepositoryProvider).signOut();

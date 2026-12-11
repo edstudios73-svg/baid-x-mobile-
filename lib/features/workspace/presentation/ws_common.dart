@@ -166,6 +166,8 @@ String placeOf(Json p) => [p['city_town'], p['region']].where((v) => v != null &
 Future<T?> wsSheet<T>(BuildContext context, String title, Widget child) {
   return showModalBottomSheet<T>(
     context: context,
+    // above the tab bar: the shell's own navigator sits under it
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: false,
     elevation: 0,

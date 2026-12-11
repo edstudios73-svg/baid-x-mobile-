@@ -20,6 +20,8 @@ import '../data/account_actions.dart';
 Future<void> showGlassSheet(BuildContext context, {required String title, required Widget child}) {
   return showModalBottomSheet<void>(
     context: context,
+    // above the tab bar: the shell's own navigator sits under it
+    useRootNavigator: true,
     isScrollControlled: true,
     // the glass panel below draws its own handle and edge; the theme's would double them
     showDragHandle: false,
