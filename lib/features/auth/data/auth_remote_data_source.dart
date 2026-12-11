@@ -163,6 +163,30 @@ class AuthRemoteDataSource {
     return _client.auth.resend(type: OtpType.signup, email: email, emailRedirectTo: passwordRedirect);
   }
 
+  Future<void> deleteAccount({String password = ''}) async {
+    final email = _safeUser()?.email;
+    // a password, when given, proves it's the owner and not someone holding an unlocked phone
+    if (password.isNotEmpty && email != null && email.isNotEmpty) {
+      try {
+        await _client.auth.signInWithPassword(email: email, password: password);
+      } on AuthException {
+        throw const AuthFlowException("Your password isn't right.");
+      }
+    }
+    try {
+      await _client.rpc('delete_my_account');
+    } on PostgrestException catch (e) {
+      // the database explains what blocks it (wallet balance, open orders, staff login) in plain words
+      if (e.code == 'P0001' || e.code == '42501' || e.code == '28000') throw AuthFlowException(e.message);
+      rethrow;
+    }
+    try {
+      await _client.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {
+      // the account is already gone, so the server refusing the sign-out doesn't matter
+    }
+  }
+
   Future<void> signOut() => _client.auth.signOut();
 
   Future<void> _adopt(Map<String, dynamic> res) async {

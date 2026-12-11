@@ -183,6 +183,65 @@ class _ChangePhoneState extends State<_ChangePhone> {
       ]);
 }
 
+void openDeleteAccount(BuildContext context) => showGlassSheet(context, title: 'Delete account', child: const _DeleteAccount());
+
+class _DeleteAccount extends ConsumerStatefulWidget {
+  const _DeleteAccount();
+  @override
+  ConsumerState<_DeleteAccount> createState() => _DeleteAccountState();
+}
+
+class _DeleteAccountState extends ConsumerState<_DeleteAccount> {
+  final _pw = TextEditingController(), _confirm = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _pw.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    if (_busy) return;
+    if (_confirm.text.trim().toUpperCase() != 'DELETE') return toast(context, 'Type DELETE to confirm.');
+    setState(() => _busy = true);
+    try {
+      final router = GoRouter.of(context);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      await ref.read(authRepositoryProvider).deleteAccount(password: _pw.text);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      router.go(AppRoutes.discover);
+      messenger?.showSnackBar(const SnackBar(content: Text('Your account has been deleted.')));
+      return;
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text("This permanently deletes your account: your profile, photos, documents, chats, job posts and projects you own. It can't be undone.", style: TextStyle(fontSize: 14.5, height: 1.4)),
+        const SizedBox(height: 8),
+        Text('Withdraw any money in your wallet and finish open orders or held payments first. Payment records are kept, as the law requires.', style: TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.muted)),
+        const SizedBox(height: 14),
+        TextField(controller: _pw, obscureText: true, autofillHints: const [AutofillHints.password], textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: 'Your password', helperText: 'Leave empty if you never set a password.')),
+        const SizedBox(height: 12),
+        TextField(key: const Key('deleteConfirm'), controller: _confirm, autocorrect: false, textCapitalization: TextCapitalization.characters, textInputAction: TextInputAction.done, onSubmitted: (_) => _delete(), decoration: const InputDecoration(labelText: 'Type DELETE to confirm', hintText: 'DELETE')),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 48,
+          child: OutlinedButton(
+            onPressed: _busy ? null : _delete,
+            style: OutlinedButton.styleFrom(foregroundColor: AppColors.red, backgroundColor: AppColors.red.withValues(alpha: 0.14), side: BorderSide(color: AppColors.red.withValues(alpha: 0.45)), shape: const StadiumBorder()),
+            child: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Delete my account', style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ),
+      ]);
+}
+
 void openChangePassword(BuildContext context) => showGlassSheet(context, title: 'Change password', child: const _ChangePassword());
 
 class _ChangePassword extends ConsumerStatefulWidget {

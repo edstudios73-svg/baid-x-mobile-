@@ -78,5 +78,9 @@ abstract class AuthRepository {
   /// Supabase never asks for reauthentication), then sets [next].
   Future<void> changePassword({required String current, required String next});
   Future<void> resendVerification(String email);
+  /// Permanently deletes the signed-in member's account (`delete_my_account`), then signs out.
+  /// A non-empty [password] is checked first.
+  Future<void> deleteAccount({String password = ''});
+
   Future<void> signOut();
 }

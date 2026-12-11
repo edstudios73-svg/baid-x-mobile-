@@ -117,6 +117,7 @@ class MemberProfileView extends ConsumerWidget {
                   if (context.mounted) context.go(AppRoutes.signIn);
                 }),
                 ('Change password', 'Set a new password for sign-in.', () => openChangePassword(context)),
+                ('Delete account', 'Permanently remove your account and everything in it.', () => openDeleteAccount(context)),
               ]),
               const _Label('Help and information'),
               _Rows([

@@ -72,5 +72,8 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> resendVerification(String email) => _remote.resendVerification(email);
 
   @override
+  Future<void> deleteAccount({String password = ''}) => _remote.deleteAccount(password: password);
+
+  @override
   Future<void> signOut() => _remote.signOut();
 }

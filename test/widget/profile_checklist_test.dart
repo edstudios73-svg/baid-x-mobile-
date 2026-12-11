@@ -35,6 +35,20 @@ void main() {
     await tester.scrollUntilVisible(find.text('Log out'), 300);
     expect(find.text('Log out'), findsOneWidget);
     expect(find.text('Unable to load your profile.'), findsNothing);
+    // Delete account (required by the app stores) asks for DELETE before doing anything
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Delete account'));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 150));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete my account'), findsOneWidget);
+    expect(find.byKey(const Key('deleteConfirm')), findsOneWidget);
+    await tester.tap(find.text('Delete my account'));
+    await tester.pump();
+    expect(find.text('Type DELETE to confirm.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('checklist lists the website steps with done and pending', (tester) async {
