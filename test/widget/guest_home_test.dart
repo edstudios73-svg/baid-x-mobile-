@@ -55,30 +55,6 @@ void main() {
     expect(filmFaces.length % 12, 0);
   });
 
-  testWidgets('landing panels: glass example cards that rise in fast when seen', (t) async {
-    await t.pumpWidget(const MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: SingleChildScrollView(child: FeaturePanel(index: 1)))));
-    expect(find.text('Your money moves when you say so.'), findsOneWidget);
-    final title = t.widget<Text>(find.text('Your money moves when you say so.'));
-    expect(title.style!.color, Colors.white);
-    for (final s in ['EXAMPLE', 'GH₵900', 'Held in escrow', 'Approve and release', 'Released']) {
-      expect(find.text(s), findsOneWidget);
-    }
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-    final shown = t.widgetList<Opacity>(find.ancestor(of: find.text('GH₵900'), matching: find.byType(Opacity)));
-    expect(shown.every((o) => o.opacity == 1), isTrue, reason: 'fully in within 400 ms');
-  });
-
-  testWidgets('landing panels: every example card has its content', (t) async {
-    await t.pumpWidget(MaterialApp(home: Scaffold(body: ListView(children: [for (var i = 0; i < 4; i++) FeaturePanel(index: i)]))));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-    for (final s in ['Kwame Asante', 'Ghana Card checked', 'Site A-01 · East Legon', 'In progress', 'Excavator', 'GH₵2,500']) {
-      await t.scrollUntilVisible(find.text(s), 200);
-      expect(find.text(s), findsOneWidget);
-    }
-  });
-
   testWidgets('member card: cover, kind, three fact tiles and the join date', (t) async {
     final m = DirectoryMember(group: 'professionals', kind: 'worker', id: 'w1', name: 'Ama Owusu', tag: 'Painter', place: 'Kumasi, Ashanti', desc: 'Painter and finisher.', stats: const [('GH₵220', 'Daily rate'), ('3 5', 'Experience')], cover: 'https://example.invalid/c.jpg', joined: DateTime(2026, 9, 3));
     await t.pumpWidget(ProviderScope(

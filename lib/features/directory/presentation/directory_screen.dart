@@ -136,7 +136,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
                       ),
                     ),
                     // visitors: the website landing's film and feature panels
-                    if (!signedIn) ...const [LandingFilmSliver(), LandingFeaturesSliver()],
+                    if (!signedIn) const LandingFilmSliver(),
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                       sliver: SliverList.list(
