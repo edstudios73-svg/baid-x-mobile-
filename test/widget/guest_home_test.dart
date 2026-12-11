@@ -41,7 +41,7 @@ void main() {
     expect(filmKeys.first, [0, 38, 10, 36, 5.5, 7.5]);
     expect(filmKeys.last, [1, -40, 89, 24, 0, 5]);
     expect(filmCaps, [[-1, 0.1], [0.19, 0.42], [0.47, 0.7], [0.74, 0.88], [0.9, 1.08]]);
-    expect(kFilmTravel, 2.6);
+    expect(kFilmTravel, 1.8);
     final start = FilmMix(0), end = FilmMix(1);
     expect(start.solid, 1);
     expect(end.plan, 1);
@@ -58,7 +58,7 @@ void main() {
 
   testWidgets('landing scenes: How it works and Who it\'s for play like the film, icon drawing in, words coming in', (t) async {
     Widget at(List<Scene> sc, double v) => MaterialApp(home: Scaffold(body: SceneStage(scenes: sc, t: v)));
-    expect(kScenePer, 0.5);
+    expect(kScenePer, 0.35);
     expect(sceneIcons['search']![0].$2, [10.5, 10.5, 6.5]);
     expect(sceneIcons['search']![1].$2, [15.2, 15.2, 20.5, 20.5]);
     for (final s in [...howScenes, ...whoScenes]) {

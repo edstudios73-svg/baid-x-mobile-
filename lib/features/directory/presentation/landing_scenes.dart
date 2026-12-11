@@ -13,7 +13,7 @@ import '../../../core/constants/app_routes.dart';
 /// scene in order, finished.
 
 /// Each scene holds the screen for this many viewport heights of scrolling.
-const double kScenePer = 0.5;
+const double kScenePer = 0.35;
 
 /// Icons on a 24 box, the same data as the website's ICONS: ('p', [x1, y1, x2, y2, ...])
 /// polyline, ('c', [cx, cy, r]) circle, ('a', [cx, cy, r, from, to]) arc in degrees

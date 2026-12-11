@@ -38,7 +38,7 @@ const List<List<double>> filmCaps = [
 ];
 
 /// How far the film holds the screen, in viewport heights (short, so it never drags).
-const double kFilmTravel = 2.6;
+const double kFilmTravel = 1.8;
 
 double _clamp(double v, [double a = 0, double b = 1]) =>
     v < a ? a : (v > b ? b : v);
