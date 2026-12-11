@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -425,6 +426,29 @@ class _Check extends StatelessWidget {
   );
 }
 
+/// Plans, boosts and verification are digital goods. App Store and Google
+/// Play require their own billing for those, so the store apps don't sell
+/// them; only the web build at /app/ (and the website) does.
+bool get sellsDigitalInApp => debugSellsDigitalInApp ?? kIsWeb;
+
+/// Tests set this to check both the web build and the store build.
+@visibleForTesting
+bool? debugSellsDigitalInApp;
+
+class _StoreNote extends StatelessWidget {
+  const _StoreNote();
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(top: 14),
+    child: Text(
+      "Plans, boosts and verification can't be bought in this app.",
+      key: Key('storeNote'),
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 12.5, color: _mut, height: 1.5),
+    ),
+  );
+}
+
 class _Btn extends StatelessWidget {
   const _Btn(this.label, {this.onTap, this.dark = false});
   final String label;
@@ -759,6 +783,8 @@ class _BillingScreenState extends ConsumerState<PlansBillingScreen> {
                   _Check(title, sub: sub),
                 isCur
                     ? const _Btn('Your current plan')
+                    : !sellsDigitalInApp
+                    ? const _StoreNote()
                     : _Btn(
                         '${cur == 'access' ? 'Choose' : 'Switch to'} ${_tierName[t]}',
                         dark: !(t == 'pro' && cur == 'access'),
@@ -1475,6 +1501,9 @@ class _BillingScreenState extends ConsumerState<PlansBillingScreen> {
               'About ${cedi((price / days / 100).round() * 100, sel['currency'])} a day. Starts as soon as Paystack confirms the payment.',
               style: const TextStyle(fontSize: 12.5, color: _mut, height: 1.5),
             ),
+            if (!sellsDigitalInApp)
+              const _StoreNote()
+            else
             _Btn(
               'Boost for ${cedi(price, sel['currency'])}',
               onTap: () => openPaystack(
@@ -1620,6 +1649,8 @@ class _BillingScreenState extends ConsumerState<PlansBillingScreen> {
                   _Check(t, soft: true),
                 has
                     ? const _Btn('Your badge')
+                    : !sellsDigitalInApp
+                    ? const _StoreNote()
                     : _Btn(
                         'Request review · ${cedi(x['price_minor'], x['currency'])}',
                         dark: true,

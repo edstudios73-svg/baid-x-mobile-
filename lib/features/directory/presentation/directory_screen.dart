@@ -20,6 +20,7 @@ import 'directory_filters.dart';
 import 'guest_home_hero.dart';
 import 'people_console.dart';
 import 'member_sheet.dart';
+import '../../safety/member_safety.dart' show blockedIdsProvider;
 
 /// The website's member directory (index.html #screen-directory): Home for
 /// visitors, Discover for members. Logo bar, search, type chips, member cards.
@@ -50,7 +51,9 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
 
   // signed in: everyone (Discover); visitors: the verified showcase only
   List<DirectoryMember> _visible(List<DirectoryMember> all, bool signedIn, String q) {
-    final list = applyDirFilter(all, _filter, _f, q);
+    // people the member blocked are hidden (website js/app.js visible)
+    final blocked = ref.watch(blockedIdsProvider).asData?.value ?? const <String>{};
+    final list = applyDirFilter([for (final m in all) if (!blocked.contains(m.id)) m], _filter, _f, q);
     return signedIn ? list : guestShowcase(list);
   }
 

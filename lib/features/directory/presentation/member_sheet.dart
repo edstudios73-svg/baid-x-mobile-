@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/baid_ui.dart';
 import '../../../shared/widgets/verified_badge.dart';
 import '../../account/presentation/account_sheets.dart';
+import '../../safety/member_safety.dart';
 import '../data/directory_repository.dart';
 
 /// The website's member sheet (js/features.js openCard): cover, avatar, name,
@@ -64,7 +65,11 @@ Future<void> showMemberSheet(BuildContext context, {required DirectoryMember mem
           if (isMe)
             Text('This is you.', style: TextStyle(fontSize: 12.5, color: AppColors.muted))
           else if (signedIn)
-            Builder(builder: (c) => PillButton(label: 'Message', onPressed: () => startMemberChat(c, m)))
+            ...[
+              Builder(builder: (c) => PillButton(label: 'Message', onPressed: () => startMemberChat(c, m))),
+              const SizedBox(height: 10),
+              SafetyButtons(userId: m.id, name: m.name),
+            ]
           else
             Builder(builder: (c) => PillButton(label: 'Sign in to message', onPressed: () {
                   Navigator.of(c).pop();

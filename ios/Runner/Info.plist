@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>baid_x_mobile</string>
+	<string>BAID X</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -41,6 +41,12 @@
 	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BAID X opens your photos so you can add a profile picture, portfolio work, ID documents or attachments in chats.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>BAID X uses the camera so you can take a profile picture, photos of your work or ID documents.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>BAID X opens your files only when you choose one to attach.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

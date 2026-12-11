@@ -18,6 +18,7 @@ import '../../account/data/profile_data.dart' show sb;
 import '../data/secure_chat.dart';
 import '../data/chat_realtime.dart';
 import '../data/tabs_data.dart';
+import '../../safety/member_safety.dart';
 
 /// Chats (website js/chat.js): the conversation list from `my_conversations`
 /// and a thread from `chat_thread`, sending with `send_chat`.
@@ -376,6 +377,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                   Text(admin ? 'BAID X support · messages only' : '${prettyText(peer['role'])} · ${_peerKey == true ? 'Encrypted' : 'Not encrypted yet'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 ]),
               ),
+              if (!admin && peerId != null) GlassIconButton(icon: Icons.more_vert_rounded, tooltip: 'More', size: 40, onTap: () => openMemberMore(context, userId: peerId, name: '${peer['name'] ?? ''}')),
             ]),
           ),
           const Divider(height: 1, color: AppColors.lineGlass),

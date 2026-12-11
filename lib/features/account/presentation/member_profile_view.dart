@@ -14,6 +14,7 @@ import '../../account_type/domain/account_type.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../data/profile_data.dart' show myPlanProvider;
 import '../domain/account_setup.dart';
+import '../../safety/member_safety.dart' show openBlockedPeople;
 import 'account_sheets.dart';
 
 /// The member account screen from the website (`#profileMember`, `.acc2`):
@@ -117,6 +118,7 @@ class MemberProfileView extends ConsumerWidget {
                   if (context.mounted) context.go(AppRoutes.signIn);
                 }),
                 ('Change password', 'Set a new password for sign-in.', () => openChangePassword(context)),
+                ('Blocked people', "People you blocked can't message you.", () => openBlockedPeople(context)),
                 ('Delete account', 'Permanently remove your account and everything in it.', () => openDeleteAccount(context)),
               ]),
               const _Label('Help and information'),

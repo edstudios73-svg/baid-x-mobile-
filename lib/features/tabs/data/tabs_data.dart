@@ -8,6 +8,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../shared/providers/app_providers.dart';
 import 'secure_chat.dart';
 import '../../account_type/domain/account_type.dart';
+import '../../safety/member_safety.dart' show blockedIdsProvider;
 
 /// Data for the dashboard tabs, read exactly like the website does
 /// (js/dash.js, js/market.js, js/projects.js, js/chat.js) from the shared
@@ -117,7 +118,9 @@ final projectsTabProvider = FutureProvider<List<Json>>((ref) async {
 // ---------- Chats ----------
 final conversationsProvider = FutureProvider<List<Json>>((ref) async {
   _followAccount(ref);
-  return _list(await _client().rpc('my_conversations'));
+  // people the member blocked drop out of the list (website js/chat.js loadConvs)
+  final blocked = await ref.watch(blockedIdsProvider.future).catchError((Object _) => <String>{});
+  return [for (final c in _list(await _client().rpc('my_conversations'))) if (!blocked.contains('${c['peer_id']}')) c];
 });
 
 final chatThreadProvider = FutureProvider.family<Json, String>((ref, id) async {

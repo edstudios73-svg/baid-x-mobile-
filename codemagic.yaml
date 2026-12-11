@@ -1,0 +1,80 @@
+# iOS builds need a Mac. Codemagic (codemagic.io, free tier) builds this repo on
+# its Macs, signs it and uploads it to App Store Connect / TestFlight.
+#
+# One-time setup in Codemagic (owner):
+#   1. Sign in with GitHub and add edstudios73-svg/baid-x-mobile-.
+#   2. Teams > Integrations > Developer Portal: add an App Store Connect API key
+#      (App Store Connect > Users and Access > Integrations > Keys, role App Manager)
+#      and name the integration "BAID X ASC".
+#   3. Create the app in App Store Connect with bundle ID com.baidx.app first.
+#   4. Start the "ios-release" workflow. Codemagic makes the certificate and
+#      provisioning profile itself.
+#
+# The Android build for Google Play is the "android-release" workflow; it needs the
+# upload key added under Team settings > Code signing identities > Android keystores
+# with reference name "baidx_upload". Never commit the keystore.
+
+workflows:
+  ios-release:
+    name: iOS release (App Store)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: BAID X ASC
+    environment:
+      flutter: 3.47.6
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.baidx.app
+    scripts:
+      - name: Dependencies
+        script: flutter pub get
+      - name: Checks
+        script: |
+          flutter analyze
+          flutter test
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Pods
+        script: cd ios && pod install
+      - name: Build IPA
+        script: |
+          flutter build ipa --release \
+            --build-number=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0) + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-release:
+    name: Android release (Google Play)
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      flutter: 3.47.6
+      android_signing:
+        - baidx_upload
+    scripts:
+      - name: Dependencies
+        script: flutter pub get
+      - name: Checks
+        script: |
+          flutter analyze
+          flutter test
+      - name: Signing
+        script: |
+          cat > android/key.properties <<EOF
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyPassword=$CM_KEY_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          storeFile=$CM_KEYSTORE_PATH
+          EOF
+      - name: Build AAB
+        script: flutter build appbundle --release
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab

@@ -58,6 +58,8 @@ void main() {
   });
 
   testWidgets('Plans & billing: plans, services and payments read like the website', (tester) async {
+    debugSellsDigitalInApp = true;
+    addTearDown(() => debugSellsDigitalInApp = null);
     await tester.binding.setSurfaceSize(const Size(390, 2400));
     await tester.pumpWidget(_wrap());
     await tester.pumpAndSettle();
@@ -87,5 +89,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Profile boost, 7 days'), findsOneWidget);
     expect(find.text('Paid'), findsOneWidget);
+  });
+
+  testWidgets('Store build: no buy buttons for plans, boosts or verification', (tester) async {
+    debugSellsDigitalInApp = false;
+    addTearDown(() => debugSellsDigitalInApp = null);
+    await tester.binding.setSurfaceSize(const Size(390, 2400));
+    await tester.pumpWidget(_wrap());
+    await tester.pumpAndSettle();
+    expect(find.text('Choose Pro'), findsNothing);
+    expect(find.byKey(const Key('storeNote')), findsWidgets);
+
+    await tester.tap(find.text('Services'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Boost for'), findsNothing);
+    expect(find.byKey(const Key('storeNote')), findsWidgets);
+
+    await tester.tap(find.text('Verification'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Request review'), findsNothing);
+    expect(find.byKey(const Key('storeNote')), findsWidgets);
   });
 }

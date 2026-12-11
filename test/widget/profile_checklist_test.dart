@@ -32,6 +32,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Change password'), 100);
     expect(find.text('SIGN-IN AND SECURITY'), findsOneWidget);
     expect(find.text('HELP AND INFORMATION'), findsOneWidget);
+    expect(find.text('Blocked people'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Log out'), 300);
     expect(find.text('Log out'), findsOneWidget);
     expect(find.text('Unable to load your profile.'), findsNothing);
