@@ -12,10 +12,10 @@ import 'film_data.dart';
 /// Signed-out Home, matching the website landing (js/film.js, css/landing.css):
 /// one building site driven by scroll. At dusk it is solid and shaded, then it turns
 /// into a white wireframe, then into points with a light sweep, and settles as the
-/// ground floor plan on white paper. Captions come in word by word. Then one sentence
-/// darkens word by word, and four feature panels draw themselves as they come into
-/// view. The model and drawings come from film_data.dart (the website's
-/// scripts/build-film.py). Reduced motion gets the opening frame and finished text.
+/// ground floor plan in white lines on black. Captions come in word by word. The four
+/// feature panels after it show their drawings finished, with no animation. The model
+/// and drawings come from film_data.dart (the website's scripts/build-film.py).
+/// Reduced motion gets the opening frame and every caption.
 
 /// Camera keys: progress, yaw (deg), pitch (deg), distance (m), target height (m), target x (m).
 const List<List<double>> filmKeys = [
@@ -34,9 +34,8 @@ const List<List<double>> filmCaps = [
   [0.74, 0.88],
 ];
 
-/// How far the film and the sentence hold the screen, in viewport heights.
-const double kFilmTravel = 4.2;
-const double kSayTravel = 1.4;
+/// How far the film holds the screen, in viewport heights (short, so it never drags).
+const double kFilmTravel = 2.6;
 
 double _clamp(double v, [double a = 0, double b = 1]) =>
     v < a ? a : (v > b ? b : v);
@@ -58,9 +57,8 @@ class FilmMix {
       wire = _smooth(0.14, 0.28, t) * (1 - _smooth(0.48, 0.6, t)),
       points = _smooth(0.46, 0.58, t) * (1 - _smooth(0.8, 0.9, t)),
       scatter = _smooth(0.56, 0.7, t) * (1 - _smooth(0.72, 0.84, t)),
-      plan = _smooth(0.8, 0.94, t),
-      paper = _smooth(0.86, 0.98, t);
-  final double solid, wire, points, scatter, plan, paper;
+      plan = _smooth(0.8, 0.94, t);
+  final double solid, wire, points, scatter, plan;
 }
 
 /// Points along the edges, with a scatter direction and brightness: x, y, z, dx, dy, dz, a.
@@ -201,7 +199,7 @@ class FilmPainter extends CustomPainter {
     }
 
     final full = Offset.zero & size;
-    // background: dusk -> black -> paper
+    // background: dusk -> black
     canvas.drawRect(full, Paint()..color = const Color(0xFF060606));
     if (m.solid > 0.01) {
       final hy = cy - focal * math.tan(pitch);
@@ -231,21 +229,14 @@ class FilmPainter extends CustomPainter {
           ),
       );
     }
-    if (m.paper > 0.001) {
-      canvas.drawRect(
-        full,
-        Paint()..color = Color.fromRGBO(244, 244, 242, m.paper),
-      );
-    }
-    final ink = _mix(255, 14, m.paper).round();
-    final inkCol = Color.fromARGB(255, ink, ink, ink);
+    const inkCol = Colors.white;
 
     // ground grid
     final gridA =
         0.06 * m.solid +
         0.28 * m.wire +
         0.14 * m.points +
-        0.1 * m.plan * (1 - m.paper * 0.4);
+        0.1 * m.plan;
     if (gridA > 0.01) {
       final g = <double>[];
       for (var x = -14.0; x <= 30; x += 2) {
@@ -359,7 +350,7 @@ class FilmPainter extends CustomPainter {
       }
     }
 
-    // the ground floor plan, settling onto the paper
+    // the ground floor plan, settling in white lines on the black
     if (m.plan > 0.01) {
       final g = <double>[];
       final l = filmPlan;
@@ -433,7 +424,6 @@ class FilmStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paper = FilmMix(t).paper;
     final pad = MediaQuery.paddingOf(context).bottom;
     final caps = [
       _HeroCaption(out: _out(0)),
@@ -448,22 +438,19 @@ class FilmStage extends StatelessWidget {
           ),
         ),
       ),
-      // a soft shade under the captions so white text reads over the model; gone on the paper
+      // a soft shade under the captions so white text reads over the model
       Positioned(
         left: 0,
         right: 0,
         bottom: 0,
         height: (minHeight > 0 ? minHeight : 640) * 0.62,
         child: IgnorePointer(
-          child: Opacity(
-            opacity: _clamp(1 - paper),
-            child: const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [Color(0xB8000000), Color(0x00000000)],
-                ),
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [Color(0xB8000000), Color(0x00000000)],
               ),
             ),
           ),
@@ -550,9 +537,9 @@ class _HeroCaption extends StatelessWidget {
     final calm = MediaQuery.disableAnimationsOf(context);
     Widget rise(Widget child, int delayMs) => TweenAnimationBuilder<double>(
       tween: Tween(begin: calm ? 1 : 0, end: 1),
-      duration: Duration(milliseconds: calm ? 0 : 700 + delayMs),
+      duration: Duration(milliseconds: calm ? 0 : 350 + delayMs),
       curve: Interval(
-        delayMs / (700 + delayMs),
+        delayMs / (350 + delayMs),
         1,
         curve: const Cubic(.2, .8, .2, 1),
       ),
@@ -581,7 +568,7 @@ class _HeroCaption extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                50,
+                0,
               ),
               const SizedBox(height: 14),
               rise(
@@ -598,7 +585,7 @@ class _HeroCaption extends StatelessWidget {
                   style: _capTitle(h1)
                       .copyWith(height: 1.02, letterSpacing: -0.04 * h1),
                 ),
-                120,
+                40,
               ),
               const SizedBox(height: 18),
               rise(
@@ -610,7 +597,7 @@ class _HeroCaption extends StatelessWidget {
                     height: 1.55,
                   ),
                 ),
-                220,
+                80,
               ),
               const SizedBox(height: 26),
               rise(
@@ -630,7 +617,7 @@ class _HeroCaption extends StatelessWidget {
                     ),
                   ],
                 ),
-                300,
+                120,
               ),
             ],
           ),
@@ -721,103 +708,6 @@ class _WordCaption extends StatelessWidget {
   }
 }
 
-const _sayText =
-    'Find a verified mason in Kumasi, agree the price, keep the money safe in escrow and pay when the wall is up.';
-const _paper = Color(0xFFF4F4F2);
-
-/// One sentence on paper that darkens word by word while it holds the screen.
-class LandingSaySliver extends StatelessWidget {
-  const LandingSaySliver({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final calm = MediaQuery.disableAnimationsOf(context);
-    return SliverLayoutBuilder(
-      builder: (context, c) {
-        final stage = c.viewportMainAxisExtent;
-        final travel = calm ? 0.0 : stage * kSayTravel;
-        final scrolled = c.scrollOffset.clamp(0.0, travel);
-        final p = calm ? 1.0 : (travel == 0 ? 0.0 : scrolled / travel);
-        final body = SaySentence(p: p, calm: calm);
-        if (calm) {
-          return SliverToBoxAdapter(
-            child: ColoredBox(
-              color: _paper,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 96,
-                ),
-                child: body,
-              ),
-            ),
-          );
-        }
-        return SliverToBoxAdapter(
-          child: ColoredBox(
-            color: _paper,
-            child: SizedBox(
-              height: stage + travel,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    top: scrolled,
-                    height: stage,
-                    child: Align(alignment: Alignment.centerLeft, child: body),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// The sentence at progress [p]: each word goes from light grey to near black.
-class SaySentence extends StatelessWidget {
-  const SaySentence({required this.p, this.calm = false, super.key});
-  final double p;
-  final bool calm;
-
-  @override
-  Widget build(BuildContext context) {
-    final words = _sayText.split(' ');
-    final n = words.length;
-    final size = _clamp(MediaQuery.sizeOf(context).width * 0.05, 30, 60);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 1000),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            for (var i = 0; i < n; i++)
-              TextSpan(
-                text: i == n - 1 ? words[i] : '${words[i]} ',
-                style: TextStyle(
-                  color: _grey(calm ? 1 : _clamp(p * (n + 4) - i - 1)),
-                ),
-              ),
-          ],
-        ),
-        style: TextStyle(
-          fontSize: size,
-          height: 1.1,
-          letterSpacing: -0.035 * size,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  static Color _grey(double o) {
-    final v = _mix(200, 12, o).round();
-    return Color.fromARGB(255, v, v, v - 2);
-  }
-}
-
 const _feats = [
   (
     'Verified professionals',
@@ -841,126 +731,103 @@ const _feats = [
   ),
 ];
 
-/// Four features on paper; each drawing draws itself in as it comes into view.
+/// Four features on the same black as the film; drawings shown finished.
 class LandingFeaturesSliver extends StatelessWidget {
   const LandingFeaturesSliver({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final calm = MediaQuery.disableAnimationsOf(context);
-    return SliverMainAxisGroup(
-      slivers: [
-        const SliverToBoxAdapter(
-          child: ColoredBox(
-            color: _paper,
-            child: SizedBox(height: 8, width: double.infinity),
-          ),
-        ),
-        for (var i = 0; i < _feats.length; i++)
-          SliverLayoutBuilder(
-            builder: (context, c) {
-              // how far the feature has come up the screen: the website's (innerHeight - top) / (innerHeight * .75)
-              final p = calm
-                  ? 1.0
-                  : _clamp(
-                      c.remainingPaintExtent /
-                          (c.viewportMainAxisExtent * 0.75),
-                    );
-              return SliverToBoxAdapter(
-                child: FeaturePanel(index: i, p: p),
-              );
-            },
-          ),
-        const SliverToBoxAdapter(
-          child: ColoredBox(
-            color: _paper,
-            child: SizedBox(height: 56, width: double.infinity),
-          ),
-        ),
-      ],
+    return SliverPadding(
+      padding: const EdgeInsets.only(top: 8, bottom: 48),
+      sliver: SliverList.list(
+        children: [
+          for (var i = 0; i < _feats.length; i++) FeaturePanel(index: i),
+        ],
+      ),
     );
   }
 }
 
-/// One feature: the words, then the drawing on a black panel.
+/// One feature: the words, then the drawing on a dark glass panel.
 class FeaturePanel extends StatelessWidget {
-  const FeaturePanel({required this.index, required this.p, super.key});
+  const FeaturePanel({required this.index, super.key});
   final int index;
-  final double p;
 
   @override
   Widget build(BuildContext context) {
     final (eyebrow, title, body) = _feats[index];
     final size = _clamp(MediaQuery.sizeOf(context).width * 0.032, 26, 40);
-    return ColoredBox(
-      color: _paper,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 36),
-          decoration: BoxDecoration(
-            border: index == 0
-                ? null
-                : const Border(top: BorderSide(color: Color(0x1A000000))),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                eyebrow,
-                style: const TextStyle(
-                  color: Color(0xFF6B6B6B),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 32),
+        decoration: BoxDecoration(
+          border: index == 0
+              ? null
+              : const Border(top: BorderSide(color: Color(0x1AFFFFFF))),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              eyebrow,
+              style: const TextStyle(
+                color: Color(0xFFA3A3A3),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                style: TextStyle(
-                  color: const Color(0xFF0B0B0C),
-                  fontSize: size,
-                  height: 1.06,
-                  letterSpacing: -0.03 * size,
-                  fontWeight: FontWeight.w800,
-                ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: size,
+                height: 1.06,
+                letterSpacing: -0.03 * size,
+                fontWeight: FontWeight.w800,
               ),
-              const SizedBox(height: 12),
-              Text(
-                body,
-                style: const TextStyle(
-                  color: Color(0xFF4A4A4A),
-                  fontSize: 16,
-                  height: 1.6,
-                ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              body,
+              style: const TextStyle(
+                color: Color(0xFFB0B0B0),
+                fontSize: 16,
+                height: 1.6,
               ),
-              const SizedBox(height: 20),
-              AspectRatio(
-                aspectRatio: 4 / 3,
+            ),
+            const SizedBox(height: 20),
+            AspectRatio(
+              aspectRatio: 4 / 3,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0x29FFFFFF)),
+                ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(22),
-                  child: CustomPaint(painter: DrawingPainter(index, p)),
+                  child: CustomPaint(painter: DrawingPainter(index)),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// A feature drawing (400 x 300 box) drawn in up to [p], labels last.
+/// A feature drawing (400 x 300 box), finished, with its labels.
 class DrawingPainter extends CustomPainter {
-  DrawingPainter(this.index, this.p);
+  DrawingPainter(this.index);
   final int index;
-  final double p;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xFF0B0B0C),
+      Paint()..color = const Color(0xD10A0A0A),
     );
     final grid = Paint()
       ..color = const Color(0x0DFFFFFF)
@@ -979,35 +846,19 @@ class DrawingPainter extends CustomPainter {
       ..strokeWidth = 1.6 * s
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final n = d.lines.length;
-    for (var i = 0; i < n; i++) {
-      final o = _clamp(p * (n + 3) / n * 1.15 - i / n * 1.1 - 0.05);
-      if (o <= 0) continue;
-      final pl = d.lines[i];
+    for (final pl in d.lines) {
       final path = Path()..moveTo(pl[0][0] * s, pl[0][1] * s);
       for (var k = 1; k < pl.length; k++) {
         path.lineTo(pl[k][0] * s, pl[k][1] * s);
       }
-      if (o >= 1) {
-        canvas.drawPath(path, stroke);
-        continue;
-      }
-      var left =
-          path.computeMetrics().fold<double>(0, (sum, m) => sum + m.length) * o;
-      for (final m in path.computeMetrics()) {
-        if (left <= 0) break;
-        canvas.drawPath(m.extractPath(0, math.min(left, m.length)), stroke);
-        left -= m.length;
-      }
+      canvas.drawPath(path, stroke);
     }
-    final la = _clamp((p - 0.82) / 0.15);
-    if (la <= 0) return;
     for (final (x, y, txt) in d.labels) {
       final tp = TextPainter(
         text: TextSpan(
           text: txt,
           style: TextStyle(
-            color: Color.fromRGBO(163, 163, 163, la),
+            color: const Color(0xFFA3A3A3),
             fontSize: 11 * s,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.06 * 11 * s,
@@ -1029,5 +880,5 @@ class DrawingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(DrawingPainter old) => old.p != p || old.index != index;
+  bool shouldRepaint(DrawingPainter old) => old.index != index;
 }

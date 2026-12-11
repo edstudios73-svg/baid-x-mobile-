@@ -33,19 +33,16 @@ void main() {
 
     await t.pumpWidget(_film(0.99));
     expect(find.text('Every'), findsNothing);
-    expect(find.text('place.'), findsNothing, reason: 'the last caption is gone on the paper');
+    expect(find.text('place.'), findsNothing, reason: 'the last caption is gone by the plan');
   });
 
-  testWidgets('landing film: timing matches the website, the plan ends on paper', (t) async {
+  testWidgets('landing film: timing matches the website, the plan ends on black', (t) async {
     expect(filmKeys.first, [0, 38, 10, 36, 5.5, 7.5]);
     expect(filmKeys.last, [1, -40, 89, 24, 0, 5]);
     expect(filmCaps, [[-1, 0.1], [0.19, 0.42], [0.47, 0.7], [0.74, 0.88]]);
-    expect(kFilmTravel, 4.2);
-    expect(kSayTravel, 1.4);
+    expect(kFilmTravel, 2.6);
     final start = FilmMix(0), end = FilmMix(1);
     expect(start.solid, 1);
-    expect(start.paper, 0);
-    expect(end.paper, 1);
     expect(end.plan, 1);
     expect(end.points, 0);
     expect(filmDrawings.length, 4);
@@ -53,17 +50,12 @@ void main() {
     expect(filmFaces.length % 12, 0);
   });
 
-  testWidgets('landing sentence and panels: words darken, drawings draw in', (t) async {
-    Color colorOf(WidgetTester t, int i) => (((t.widget<RichText>(find.byType(RichText).first).text as TextSpan).children!.first as TextSpan).children![i] as TextSpan).style!.color!;
-    await t.pumpWidget(const MaterialApp(home: Scaffold(body: SaySentence(p: 0))));
-    expect(colorOf(t, 0), const Color(0xFFC8C8C6));
-    await t.pumpWidget(const MaterialApp(home: Scaffold(body: SaySentence(p: 1))));
-    expect(colorOf(t, 0), const Color(0xFF0C0C0A));
-
-    await t.pumpWidget(const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: FeaturePanel(index: 1, p: 1)))));
+  testWidgets('landing panels: dark, drawings shown finished', (t) async {
+    await t.pumpWidget(const MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: SingleChildScrollView(child: FeaturePanel(index: 1)))));
     expect(find.text('Your money moves when you say so.'), findsOneWidget);
-    final painter = t.widget<CustomPaint>(find.descendant(of: find.byType(FeaturePanel), matching: find.byType(CustomPaint)).first).painter as DrawingPainter;
-    expect(painter.p, 1);
+    final title = t.widget<Text>(find.text('Your money moves when you say so.'));
+    expect(title.style!.color, Colors.white);
+    expect(find.descendant(of: find.byType(FeaturePanel), matching: find.byType(CustomPaint)), findsWidgets);
   });
 
   testWidgets('member card: cover, kind, three fact tiles and the join date', (t) async {
