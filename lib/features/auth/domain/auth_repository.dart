@@ -33,8 +33,8 @@ class AccountProfile {
   bool get isVerified => verificationStatus == 'verified';
 }
 
-/// What a phone code was sent for.
-enum PhoneCodePurpose { signup, reset }
+/// What a phone or email code was sent for.
+enum PhoneCodePurpose { signup, reset, login }
 
 abstract class AuthRepository {
   AuthUser? get currentUser;
@@ -49,6 +49,12 @@ abstract class AuthRepository {
   /// Checks the code and signs the member in (a brand-new account for sign-up).
   Future<void> verifyPhoneCode({required String phone, required String code});
 
+  /// Emails a one-time code through the website's server (Zend email).
+  Future<void> startEmailCode({required String email, required PhoneCodePurpose purpose});
+
+  /// Checks an emailed code and signs the member in (a brand-new account for sign-up).
+  Future<void> verifyEmailCode({required String email, required String code});
+
   /// Sets the password right after a verified code (sign-up or reset).
   Future<void> setPhonePassword(String password);
 
@@ -62,6 +68,7 @@ abstract class AuthRepository {
     required String name,
     RoleCategory? category,
     String phone,
+    String email,
   });
 
   Future<void> sendPasswordReset(String email);

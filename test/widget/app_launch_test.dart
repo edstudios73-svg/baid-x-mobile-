@@ -78,6 +78,12 @@ void main() {
     await tester.tap(find.text('Create account').last); // the Client panel
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Phone number'), findsOneWidget);
+    // the same step can send the code by email instead
+    await tester.tap(find.text('Email'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Your email'), findsOneWidget);
+    expect(find.byKey(const Key('codeEmail')), findsOneWidget);
+    expect(find.text('We\'ll email you a code to confirm this address.'), findsOneWidget);
   });
 
   testWidgets('Get verified opens the guest profile with both sign-in options', (tester) async {

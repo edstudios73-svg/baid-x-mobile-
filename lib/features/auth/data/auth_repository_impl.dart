@@ -32,6 +32,14 @@ class AuthRepositoryImpl implements AuthRepository {
       _remote.verifyPhoneCode(phone: phone, code: code);
 
   @override
+  Future<void> startEmailCode({required String email, required PhoneCodePurpose purpose}) =>
+      _remote.startEmailCode(email: email, purpose: purpose);
+
+  @override
+  Future<void> verifyEmailCode({required String email, required String code}) =>
+      _remote.verifyEmailCode(email: email, code: code);
+
+  @override
   Future<void> setPhonePassword(String password) => _remote.setPhonePassword(password);
 
   @override
@@ -46,8 +54,9 @@ class AuthRepositoryImpl implements AuthRepository {
     required String name,
     RoleCategory? category,
     String phone = '',
+    String email = '',
   }) =>
-      _remote.createRoleProfile(type: type, name: name, category: category, phone: phone);
+      _remote.createRoleProfile(type: type, name: name, category: category, phone: phone, email: email);
 
   @override
   Future<void> sendPasswordReset(String email) => _remote.sendPasswordReset(email);

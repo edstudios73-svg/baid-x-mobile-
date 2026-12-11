@@ -51,6 +51,15 @@ class AuthRemoteDataSource {
     await _adopt(res);
   }
 
+  Future<void> startEmailCode({required String email, required PhoneCodePurpose purpose}) async {
+    await _api.post('/api/auth/email/start', {'email': email, 'purpose': purpose.name});
+  }
+
+  Future<void> verifyEmailCode({required String email, required String code}) async {
+    final res = await _api.post('/api/auth/email/verify', {'email': email, 'code': code.trim()});
+    await _adopt(res);
+  }
+
   Future<void> setPhonePassword(String password) async {
     final token = _client.auth.currentSession?.accessToken;
     if (token == null) throw const AuthFlowException('Please verify your number again.');
@@ -101,16 +110,18 @@ class AuthRemoteDataSource {
     required String name,
     RoleCategory? category,
     String phone = '',
+    String email = '',
   }) async {
     final user = _safeUser();
     if (user == null) throw const AuthFlowException('Your session expired. Sign in again.');
-    // no email is assigned at sign-up: members add their own from the profile
+    // only an address just confirmed with an email code is stored; phone sign-ups add theirs from the profile
+    final mail = email.isNotEmpty && (user.email ?? '').toLowerCase() == email.toLowerCase() ? email : null;
     final values = switch (type) {
       AccountType.worker => {'full_name': name, 'phone_number': ?_orNull(phone), 'primary_job_category_id': ?category?.id},
-      AccountType.company => {'company_name': name, 'contact_phone': ?_orNull(phone), 'industry_sector': ?category?.id},
-      AccountType.projectManager => {'full_name': name, 'phone_number': ?_orNull(phone), 'specialization': ?category?.id},
-      AccountType.business => {'business_name': name, 'contact_person_name': name, 'contact_phone': ?_orNull(phone), 'specialty': ?category?.name},
-      AccountType.employer => {'full_name': name, 'phone_number': ?_orNull(phone), 'profile_sections': {'need_category': ?category?.name}},
+      AccountType.company => {'company_name': name, 'contact_phone': ?_orNull(phone), 'contact_email': ?mail, 'industry_sector': ?category?.id},
+      AccountType.projectManager => {'full_name': name, 'phone_number': ?_orNull(phone), 'email': ?mail, 'specialization': ?category?.id},
+      AccountType.business => {'business_name': name, 'contact_person_name': name, 'contact_phone': ?_orNull(phone), 'contact_email': ?mail, 'specialty': ?category?.name},
+      AccountType.employer => {'full_name': name, 'phone_number': ?_orNull(phone), 'email': ?mail, 'profile_sections': {'need_category': ?category?.name}},
     };
     try {
       await _client.from(type.table).insert({'id': user.id, ...values});
@@ -120,7 +131,7 @@ class AuthRemoteDataSource {
       // connection). Otherwise another account already holds this phone number.
       final mine = await _client.from(type.table).select('id').eq('id', user.id).maybeSingle();
       if (mine == null) {
-        throw const AuthFlowException('This phone number is already on another BAID X account. Sign in with that number instead.');
+        throw const AuthFlowException('This phone number or email is already on another BAID X account. Sign in with it instead.');
       }
     }
   }

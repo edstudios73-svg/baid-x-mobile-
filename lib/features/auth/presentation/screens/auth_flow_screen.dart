@@ -47,6 +47,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
     'signup': [_View.phone, _View.code, _View.name, _View.cat, _View.pass],
     'onboard': [_View.name, _View.cat],
     'reset': [_View.phone, _View.code, _View.pass],
+    'login': [_View.phone, _View.code],
   };
 
   late String _mode;
@@ -54,6 +55,8 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
   AccountType _role = AccountType.worker;
   RoleCategory? _cat;
   var _usePhone = true;
+  // the code step: by phone (SMS and WhatsApp together) or by email
+  var _viaEmail = false;
   var _busy = false;
   var _showPw = false;
   String? _error;
@@ -75,6 +78,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
 
   final _phone = TextEditingController();
   final _email = TextEditingController();
+  final _cEmail = TextEditingController();
   final _siPhone = TextEditingController();
   final _siPass = TextEditingController();
   final _code = TextEditingController();
@@ -158,7 +162,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
         _mode = 'onboard';
         _history = widget.presetType != null ? [_View.name] : [_View.type];
     }
-    for (final c in [_phone, _code, _name, _pass, _siPhone, _siPass, _email, _catQ]) {
+    for (final c in [_phone, _code, _name, _pass, _siPhone, _siPass, _email, _cEmail, _catQ]) {
       c.addListener(() => setState(() {}));
     }
   }
@@ -166,7 +170,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
   @override
   void dispose() {
     _resendTimer?.cancel();
-    for (final c in [_phone, _email, _siPhone, _siPass, _code, _name, _pass, _catQ]) {
+    for (final c in [_phone, _email, _cEmail, _siPhone, _siPass, _code, _name, _pass, _catQ]) {
       c.dispose();
     }
     _codeFocus.dispose();
@@ -222,7 +226,9 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
         try {
           // the dots show for at least a beat, so a fast network doesn't flash the screen
           await Future.wait([
-            _auth.startPhoneCode(phone: _e164(_phone.text), purpose: _mode == 'reset' ? PhoneCodePurpose.reset : PhoneCodePurpose.signup),
+            _viaEmail
+                ? _auth.startEmailCode(email: _codeEmail, purpose: _purpose)
+                : _auth.startPhoneCode(phone: _e164(_phone.text), purpose: _purpose),
             Future<void>.delayed(const Duration(milliseconds: 900)),
           ]);
         } finally {
@@ -252,10 +258,10 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
     });
     try {
       await Future.wait([
-        _auth.verifyPhoneCode(phone: _e164(_phone.text), code: _code.text),
+        _viaEmail ? _auth.verifyEmailCode(email: _codeEmail, code: _code.text) : _auth.verifyPhoneCode(phone: _e164(_phone.text), code: _code.text),
         Future<void>.delayed(const Duration(milliseconds: 900)),
       ]);
-      ref.read(pendingPhoneProvider.notifier).set(_phone.text.trim());
+      ref.read(pendingPhoneProvider.notifier).set(_viaEmail ? '' : _phone.text.trim());
       HapticFeedback.mediumImpact();
       setState(() {
         _otpState = _OtpState.ok;
@@ -267,6 +273,10 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
         _otpState = _OtpState.idle;
         _moment = CodeMoment.none;
       });
+      if (_mode == 'login') {
+        await _run(_landSignedIn);
+        return;
+      }
       _go(_mode == 'reset' ? _View.pass : _View.name);
     } catch (e) {
       HapticFeedback.heavyImpact();
@@ -295,6 +305,11 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
           if (_siPass.text.isEmpty) throw const AuthFlowException('Enter your password.');
           await _auth.signInWithEmail(email: _email.text.trim(), password: _siPass.text);
         }
+        await _landSignedIn();
+      });
+
+  /// After any sign-in (password or code): the account has to be the type they chose, then home.
+  Future<void> _landSignedIn() async {
         ref.invalidate(accountProfileProvider);
         final me = await _auth.loadProfile();
         if (!mounted) return;
@@ -319,7 +334,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
           return;
         }
         context.go(type.homePath);
-      });
+  }
 
   Future<void> _finish() => _run(() async {
         if (_mode == 'reset') {
@@ -333,7 +348,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
         // the password first, then the profile: a password the sign-in service refuses must not
         // leave a new account with a profile but no password
         if (_mode == 'signup') await _auth.setPhonePassword(_pass.text);
-        await _auth.createRoleProfile(type: _role, name: _name.text.trim(), category: _cat, phone: _e164(ref.read(pendingPhoneProvider)));
+        await _auth.createRoleProfile(type: _role, name: _name.text.trim(), category: _cat, phone: _e164(ref.read(pendingPhoneProvider)), email: _viaEmail ? _codeEmail : '');
         ref.invalidate(accountProfileProvider);
         await ref.read(accountProfileProvider.future);
         await _rememberMe();
@@ -341,6 +356,23 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
       });
 
   static String _e164(String raw) => Validators.ghanaE164(raw) ?? '';
+
+  PhoneCodePurpose get _purpose => _mode == 'reset' ? PhoneCodePurpose.reset : _mode == 'login' ? PhoneCodePurpose.login : PhoneCodePurpose.signup;
+  String get _codeEmail => _cEmail.text.trim().toLowerCase();
+  String get _shownTarget => _viaEmail ? _codeEmail : _shownPhone;
+
+  /// "Sign in with a code instead" and "Forgot password?" open the code step on the same tab, already filled in.
+  void _openCodeStep(String mode) => setState(() {
+        _mode = mode;
+        _viaEmail = !_usePhone;
+        if (_viaEmail) {
+          _cEmail.text = _email.text.trim();
+        } else {
+          _phone.text = _siPhone.text;
+        }
+        _history = [_View.signin, _View.phone];
+        _error = null;
+      });
 
   String get _shownPhone => _e164(_phone.text).replaceFirstMapped(RegExp(r'^\+233(\d{2})(\d{3})(\d{4})$'), (m) => '+233 ${m[1]} ${m[2]} ${m[3]}');
 
@@ -361,7 +393,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
         resizeToAvoidBottomInset: true,
         body: CodeMomentLayer(
           moment: _moment,
-          phone: _shownPhone,
+          phone: _shownTarget,
           child: AppBackdrop(
           art: true,
           child: SafeArea(
@@ -677,17 +709,17 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
           suffix: IconButton(onPressed: () => setState(() => _showPw = !_showPw), icon: Icon(_showPw ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: const Color(0xFF9A9A9A))),
           onSubmitted: (_) => _signIn(),
         ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 4), foregroundColor: const Color(0xFFD6D6D6)),
-            onPressed: () => setState(() {
-              _mode = 'reset';
-              _history = [_View.signin, _View.phone];
-              _error = null;
-            }),
-            child: Text('Forgot password?', style: AppTextStyles.caption.copyWith(fontSize: 13, color: const Color(0xFFD6D6D6), fontWeight: FontWeight.w600)),
-          ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 12,
+          children: [
+            for (final (label, mode) in const [('Forgot password?', 'reset'), ('Sign in with a code instead', 'login')])
+              TextButton(
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 4), foregroundColor: const Color(0xFFD6D6D6)),
+                onPressed: () => _openCodeStep(mode),
+                child: Text(label, style: AppTextStyles.caption.copyWith(fontSize: 13, color: const Color(0xFFD6D6D6), fontWeight: FontWeight.w600)),
+              ),
+          ],
         ),
         _err(),
       ],
@@ -697,11 +729,25 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
 
   // phone
   Widget _phoneView() {
-    final valid = Validators.ghanaPhone(_phone.text) == null;
+    final valid = _viaEmail ? Validators.email(_cEmail.text) == null : Validators.ghanaPhone(_phone.text) == null;
+    final existing = _mode == 'reset' || _mode == 'login';
     return _page(
-      title: 'Phone number',
-      sub: _mode == 'reset' ? 'We\'ll send a code by SMS and WhatsApp to the number on your account.' : 'We\'ll send a code to this number by SMS and WhatsApp.',
-      children: [_PhoneField(controller: _phone, autofocus: true, key: const Key('phone'), valid: valid), _err()],
+      title: _mode == 'reset' ? 'Reset password' : _mode == 'login' ? 'Sign in with a code' : _viaEmail ? 'Your email' : 'Phone number',
+      sub: _viaEmail
+          ? (existing ? 'We\'ll email a code to the address on your account.' : 'We\'ll email you a code to confirm this address.')
+          : (existing ? 'We\'ll send a code by SMS and WhatsApp to the number on your account.' : 'We\'ll send a code to this number by SMS and WhatsApp.'),
+      children: [
+        _Seg(phone: !_viaEmail, onChanged: (v) => setState(() {
+              _viaEmail = !v;
+              _error = null;
+            })),
+        const SizedBox(height: 16),
+        if (_viaEmail)
+          _GlassField(controller: _cEmail, hint: 'you@example.com', keyboard: TextInputType.emailAddress, key: const Key('codeEmail'))
+        else
+          _PhoneField(controller: _phone, autofocus: true, key: const Key('phone'), valid: valid),
+        _err(),
+      ],
       foot: [PillButton(label: 'Continue', loading: _busy, onPressed: valid ? _sendCode : null)],
     );
   }
@@ -711,7 +757,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
     return _page(
       art: const Padding(padding: EdgeInsets.only(bottom: 18), child: CodeArt()),
       title: 'Confirmation',
-      sub: 'Enter the 6-digit code sent to $_shownPhone by SMS or WhatsApp. Either code works.',
+      sub: _viaEmail ? 'Enter the 6-digit code we emailed to $_codeEmail. If it isn\'t in your inbox, check spam.' : 'Enter the 6-digit code sent to $_shownPhone by SMS or WhatsApp. Either code works.',
       children: [
         _Otp(controller: _code, focus: _codeFocus, state: _otpState, onComplete: _verify),
         const SizedBox(height: 6),
