@@ -44,18 +44,39 @@ void main() {
     final start = FilmMix(0), end = FilmMix(1);
     expect(start.solid, 1);
     expect(end.plan, 1);
-    expect(end.points, 0);
-    expect(filmDrawings.length, 4);
+    expect(filmKeys[2], [0.5, -6, 22, 31, 7.5, 6]);
+    final mid = FilmMix(0.5);
+    expect(mid.explode, greaterThan(0.6), reason: 'the floors stand apart mid-film');
+    expect(mid.glass, greaterThan(0.6));
+    expect(FilmMix(0.25).glow, 1, reason: 'the line of light scans down the building');
+    expect(end.explode, 0);
+    expect(end.glass, 0);
     expect(filmEdges.length % 6, 0);
     expect(filmFaces.length % 12, 0);
   });
 
-  testWidgets('landing panels: dark, drawings shown finished', (t) async {
+  testWidgets('landing panels: glass example cards that rise in fast when seen', (t) async {
     await t.pumpWidget(const MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: SingleChildScrollView(child: FeaturePanel(index: 1)))));
     expect(find.text('Your money moves when you say so.'), findsOneWidget);
     final title = t.widget<Text>(find.text('Your money moves when you say so.'));
     expect(title.style!.color, Colors.white);
-    expect(find.descendant(of: find.byType(FeaturePanel), matching: find.byType(CustomPaint)), findsWidgets);
+    for (final s in ['EXAMPLE', 'GH₵900', 'Held in escrow', 'Approve and release', 'Released']) {
+      expect(find.text(s), findsOneWidget);
+    }
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    final shown = t.widgetList<Opacity>(find.ancestor(of: find.text('GH₵900'), matching: find.byType(Opacity)));
+    expect(shown.every((o) => o.opacity == 1), isTrue, reason: 'fully in within 400 ms');
+  });
+
+  testWidgets('landing panels: every example card has its content', (t) async {
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: ListView(children: [for (var i = 0; i < 4; i++) FeaturePanel(index: i)]))));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    for (final s in ['Kwame Asante', 'Ghana Card checked', 'Site A-01 · East Legon', 'In progress', 'Excavator', 'GH₵2,500']) {
+      await t.scrollUntilVisible(find.text(s), 200);
+      expect(find.text(s), findsOneWidget);
+    }
   });
 
   testWidgets('member card: cover, kind, three fact tiles and the join date', (t) async {

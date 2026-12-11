@@ -10,18 +10,20 @@ import '../../../shared/widgets/baid_ui.dart';
 import 'film_data.dart';
 
 /// Signed-out Home, matching the website landing (js/film.js, css/landing.css):
-/// one building site driven by scroll. At dusk it is solid and shaded, then it turns
-/// into a white wireframe, then into points with a light sweep, and settles as the
-/// ground floor plan in white lines on black. Captions come in word by word. The four
-/// feature panels after it show their drawings finished, with no animation. The model
-/// and drawings come from film_data.dart (the website's scripts/build-film.py).
-/// Reduced motion gets the opening frame and every caption.
+/// one building site driven by scroll. At dusk it is solid and shaded; a line of
+/// light scans down it and leaves a white wireframe; the floors lift apart into an
+/// exploded view with glass panels, come back together, and the camera settles over
+/// the ground floor plan in glowing white lines on black. Captions come in word by
+/// word. The four feature cards after it are glass product examples that rise in
+/// quickly when they come into view. The model comes from film_data.dart (the
+/// website's scripts/build-film.py). Reduced motion gets the opening frame and every
+/// caption, and the cards shown at once.
 
 /// Camera keys: progress, yaw (deg), pitch (deg), distance (m), target height (m), target x (m).
 const List<List<double>> filmKeys = [
   [0, 38, 10, 36, 5.5, 7.5],
   [0.25, 24, 16, 28, 5, 7],
-  [0.5, -6, 20, 22, 4.5, 6],
+  [0.5, -6, 22, 31, 7.5, 6],
   [0.75, -30, 34, 26, 3, 5.5],
   [1, -40, 89, 24, 0, 5],
 ];
@@ -45,56 +47,47 @@ double _smooth(double a, double b, double x) {
 }
 
 double _mix(double a, double b, double t) => a + (b - a) * t;
-double _hash(int i) {
-  final s = math.sin(i * 12.9898) * 43758.5453;
-  return s - s.floorToDouble();
-}
 
-/// The six layers of the film at progress [t].
+/// The layers of the film at progress [t].
 class FilmMix {
   FilmMix(double t)
     : solid = 1 - _smooth(0.16, 0.32, t),
-      wire = _smooth(0.14, 0.28, t) * (1 - _smooth(0.48, 0.6, t)),
-      points = _smooth(0.46, 0.58, t) * (1 - _smooth(0.8, 0.9, t)),
-      scatter = _smooth(0.56, 0.7, t) * (1 - _smooth(0.72, 0.84, t)),
-      plan = _smooth(0.8, 0.94, t);
-  final double solid, wire, points, scatter, plan;
+      wire = _smooth(0.14, 0.28, t) * (1 - _smooth(0.8, 0.9, t)),
+      glow = _smooth(0.12, 0.15, t) * (1 - _smooth(0.33, 0.37, t)),
+      glass = _smooth(0.36, 0.48, t) * (1 - _smooth(0.66, 0.78, t)),
+      explode = _smooth(0.38, 0.54, t) * (1 - _smooth(0.62, 0.78, t)),
+      plan = _smooth(0.78, 0.92, t);
+  final double solid, wire, glow, glass, explode, plan;
 }
 
-/// Points along the edges, with a scatter direction and brightness: x, y, z, dx, dy, dz, a.
-final Float64List _points = () {
-  final e = filmEdges;
-  var total = 0.0;
-  for (var i = 0; i < e.length; i += 6) {
-    total += _len3(e[i + 3] - e[i], e[i + 4] - e[i + 1], e[i + 5] - e[i + 2]);
-  }
-  final gap = total / 4500;
-  final out = <double>[];
-  for (var i = 0; i < e.length; i += 6) {
-    final l = _len3(e[i + 3] - e[i], e[i + 4] - e[i + 1], e[i + 5] - e[i + 2]);
-    final n = math.max(1, (l / gap).round());
-    for (var k = 0; k < n; k++) {
-      final f = (k + 0.5) / n, j = out.length ~/ 7;
-      final th = _hash(j) * math.pi * 2,
-          ph = _hash2(j, 7.3) * math.pi - math.pi / 2;
-      out.addAll([
-        e[i] + (e[i + 3] - e[i]) * f,
-        e[i + 1] + (e[i + 4] - e[i + 1]) * f,
-        e[i + 2] + (e[i + 5] - e[i + 2]) * f,
-        math.cos(th) * math.cos(ph),
-        math.sin(ph),
-        math.sin(th) * math.cos(ph),
-        0.35 + 0.65 * _hash2(j, 3.1),
-      ]);
-    }
-  }
-  return Float64List.fromList(out);
-}();
-
-double _hash2(int i, double add) {
-  final s = math.sin((i + add) * 12.9898) * 43758.5453;
-  return s - s.floorToDouble();
-}
+/// Which floor each piece belongs to, for the exploded view: 0 = ground slab and
+/// everything off the building (scaffold, crane), 1 = ground floor, 2 = first floor
+/// slab and upper floor, 3 = roof beams. Each level lifts [_kLift] metres more.
+const double _kLift = 2.6;
+int _level(double x, double y, double z) =>
+    x < -0.45 || x > 10.45 || z < -0.45 || z > 7.45 || y < 0.25
+    ? 0
+    : y < 3.2
+    ? 1
+    : y < 6
+    ? 2
+    : 3;
+final List<int> _eLv = [
+  for (var i = 0; i < filmEdges.length; i += 6)
+    _level(
+      (filmEdges[i] + filmEdges[i + 3]) / 2,
+      (filmEdges[i + 1] + filmEdges[i + 4]) / 2,
+      (filmEdges[i + 2] + filmEdges[i + 5]) / 2,
+    ),
+];
+final List<int> _fLv = [
+  for (var i = 0; i < filmFaces.length; i += 12)
+    _level(
+      (filmFaces[i] + filmFaces[i + 3] + filmFaces[i + 6] + filmFaces[i + 9]) / 4,
+      (filmFaces[i + 1] + filmFaces[i + 4] + filmFaces[i + 7] + filmFaces[i + 10]) / 4,
+      (filmFaces[i + 2] + filmFaces[i + 5] + filmFaces[i + 8] + filmFaces[i + 11]) / 4,
+    ),
+];
 
 double _len3(double x, double y, double z) => math.sqrt(x * x + y * y + z * z);
 
@@ -232,11 +225,7 @@ class FilmPainter extends CustomPainter {
     const inkCol = Colors.white;
 
     // ground grid
-    final gridA =
-        0.06 * m.solid +
-        0.28 * m.wire +
-        0.14 * m.points +
-        0.1 * m.plan;
+    final gridA = 0.06 * m.solid + 0.24 * m.wire + 0.12 * m.plan;
     if (gridA > 0.01) {
       final g = <double>[];
       for (var x = -14.0; x <= 30; x += 2) {
@@ -248,17 +237,19 @@ class FilmPainter extends CustomPainter {
       lines(g, inkCol, gridA, 1);
     }
 
-    // solid faces, far to near, lit from the low sun on the left
-    if (m.solid > 0.01) {
+    // solid faces, far to near, lit from the low sun on the left; in the exploded
+    // view the same faces come back as faint glass panels
+    if (m.solid > 0.01 || m.glass > 0.01) {
       const lx = -0.55, ly = 0.62, lz = 0.56;
-      final list = <(double, Path, int)>[];
+      final list = <(double, Path, int, double)>[];
       final q = filmFaces;
       for (var j = 0; j < q.length; j += 12) {
+        final o = _fLv[j ~/ 12] * _kLift * m.explode;
         final vs = [
-          view(q[j], q[j + 1], q[j + 2]),
-          view(q[j + 3], q[j + 4], q[j + 5]),
-          view(q[j + 6], q[j + 7], q[j + 8]),
-          view(q[j + 9], q[j + 10], q[j + 11]),
+          view(q[j], q[j + 1] + o, q[j + 2]),
+          view(q[j + 3], q[j + 4] + o, q[j + 5]),
+          view(q[j + 6], q[j + 7] + o, q[j + 8]),
+          view(q[j + 9], q[j + 10] + o, q[j + 11]),
         ];
         if (vs.any((v) => v[2] < near)) continue;
         final ax = q[j + 3] - q[j],
@@ -295,69 +286,63 @@ class FilmPainter extends CustomPainter {
           (vs[0][2] + vs[1][2] + vs[2][2] + vs[3][2]) / 4,
           path,
           (34 + lit * 150 + (ny > 0.9 ? 18 : 0)).round(),
+          lit,
         ));
       }
       list.sort((x, y) => y.$1.compareTo(x.$1));
       final paint = Paint();
-      for (final (_, path, v) in list) {
-        paint.color = Color.fromRGBO(v, v, math.min(255, v + 3), m.solid);
-        canvas.drawPath(path, paint);
+      if (m.solid > 0.01) {
+        for (final (_, path, v, _) in list) {
+          paint.color = Color.fromRGBO(v, v, math.min(255, v + 3), m.solid);
+          canvas.drawPath(path, paint);
+        }
+      }
+      if (m.glass > 0.01) {
+        for (final (_, path, _, lit) in list) {
+          paint.color = Colors.white.withValues(
+            alpha: _clamp(m.glass * (0.05 + 0.13 * lit)),
+          );
+          canvas.drawPath(path, paint);
+        }
       }
     }
 
-    // wireframe
-    final wireA = 0.14 * m.solid + 0.9 * m.wire;
-    if (wireA > 0.01) {
+    // wireframe, lifted floor by floor in the exploded view, with the line of light
+    // scanning top to bottom
+    final wireA = 0.14 * m.solid + 0.85 * m.wire;
+    final scanY = _mix(8.5, -0.5, _clamp((t - 0.14) / 0.2));
+    if (wireA > 0.01 || m.glow > 0.01) {
       final g = <double>[];
+      final glow = [<double>[], <double>[], <double>[]];
       final e = filmEdges;
       for (var j = 0; j < e.length; j += 6) {
-        seg(g, e[j], e[j + 1], e[j + 2], e[j + 3], e[j + 4], e[j + 5]);
+        final o = _eLv[j ~/ 6] * _kLift * m.explode;
+        final before = g.length;
+        seg(g, e[j], e[j + 1] + o, e[j + 2], e[j + 3], e[j + 4] + o, e[j + 5]);
+        if (m.glow > 0.01 && g.length > before) {
+          final d = ((e[j + 1] + e[j + 4]) / 2 - scanY).abs();
+          if (d < 1) {
+            glow[math.min(2, ((1 - d) * 3).floor())].addAll(g.sublist(before));
+          }
+        }
       }
-      lines(g, m.solid > 0.5 ? const Color(0xFFD9D9DC) : inkCol, wireA, 1);
-    }
-
-    // points with a light sweep
-    if (m.points > 0.01) {
-      final sweep = w * (-0.2 + 1.4 * _clamp((t - 0.52) / 0.26)),
-          band = w * 0.09,
-          k = m.scatter * 2.4;
-      final buckets = [<double>[], <double>[], <double>[], <double>[]];
-      final p = _points;
-      for (var j = 0; j < p.length; j += 7) {
-        final v = view(
-          p[j] + p[j + 3] * k,
-          p[j + 1] + p[j + 4] * k,
-          p[j + 2] + p[j + 5] * k,
-        );
-        if (v[2] < near) continue;
-        final s = screen(v);
-        final d = (s.dx - sweep) / band;
-        final al = p[j + 6] * (0.4 + 0.6 * math.exp(-d * d));
-        buckets[math.min(3, (al * 4).floor())].addAll([s.dx, s.dy]);
+      if (wireA > 0.01) {
+        lines(g, m.solid > 0.5 ? const Color(0xFFD9D9DC) : inkCol, wireA, 1);
       }
-      for (var bi = 0; bi < 4; bi++) {
-        if (buckets[bi].isEmpty) continue;
-        canvas.drawRawPoints(
-          ui.PointMode.points,
-          Float32List.fromList(buckets[bi]),
-          Paint()
-            ..color = inkCol.withValues(
-              alpha: _clamp(m.points * (0.25 + bi * 0.25)),
-            )
-            ..strokeWidth = 1.6
-            ..strokeCap = StrokeCap.square,
-        );
+      for (var k = 0; k < 3; k++) {
+        lines(glow[k], Colors.white, m.glow * (0.35 + k * 0.32), 2);
       }
     }
 
-    // the ground floor plan, settling in white lines on the black
+    // the ground floor plan, settling in glowing white lines on the black
     if (m.plan > 0.01) {
       final g = <double>[];
       final l = filmPlan;
       for (var j = 0; j < l.length; j += 4) {
         seg(g, l[j], 0.02, l[j + 1], l[j + 2], 0.02, l[j + 3]);
       }
-      lines(g, inkCol, m.plan, 1.3);
+      lines(g, inkCol, m.plan * 0.12, 5);
+      lines(g, inkCol, m.plan, 1.4);
     }
   }
 
@@ -731,38 +716,108 @@ const _feats = [
   ),
 ];
 
-/// Four features on the same black as the film; drawings shown finished.
+/// Four features on a solid black band; each card is a glass product example.
 class LandingFeaturesSliver extends StatelessWidget {
   const LandingFeaturesSliver({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return SliverPadding(
-      padding: const EdgeInsets.only(top: 8, bottom: 48),
-      sliver: SliverList.list(
-        children: [
-          for (var i = 0; i < _feats.length; i++) FeaturePanel(index: i),
-        ],
+    return DecoratedSliver(
+      decoration: const BoxDecoration(color: Color(0xFF060606)),
+      sliver: SliverPadding(
+        padding: const EdgeInsets.only(top: 8, bottom: 48),
+        sliver: SliverList.list(
+          children: [
+            for (var i = 0; i < _feats.length; i++) FeaturePanel(index: i),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// One feature: the words, then the drawing on a dark glass panel.
-class FeaturePanel extends StatelessWidget {
+/// One feature: the words, then a glass example card that rises in quickly
+/// (250 ms, rows 40 ms apart) the first time it comes into view.
+class FeaturePanel extends StatefulWidget {
   const FeaturePanel({required this.index, super.key});
   final int index;
 
   @override
+  State<FeaturePanel> createState() => _FeaturePanelState();
+}
+
+class _FeaturePanelState extends State<FeaturePanel>
+    with SingleTickerProviderStateMixin {
+  // 250 ms for the card, rows start 40 ms apart and take 200 ms each
+  late final AnimationController _in = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 370),
+  );
+  ScrollPosition? _pos;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _in.value = 1;
+      return;
+    }
+    final pos = Scrollable.maybeOf(context)?.position;
+    if (pos != _pos) {
+      _pos?.removeListener(_check);
+      _pos = pos?..addListener(_check);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  void _check() {
+    if (!mounted || _in.isAnimating || _in.value > 0) return;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    // the website's IntersectionObserver threshold: a fifth of it on screen
+    if (top + box.size.height * 0.2 < MediaQuery.sizeOf(context).height) {
+      _pos?.removeListener(_check);
+      _in.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pos?.removeListener(_check);
+    _in.dispose();
+    super.dispose();
+  }
+
+  Widget _row(int k, Widget child) {
+    final a = CurvedAnimation(
+      parent: _in,
+      curve: Interval(k * 40 / 370, (k * 40 + 200) / 370, curve: Curves.easeOut),
+    );
+    return AnimatedBuilder(
+      animation: a,
+      builder: (_, c) => Opacity(
+        opacity: a.value,
+        child: Transform.translate(offset: Offset(0, 6 * (1 - a.value)), child: c),
+      ),
+      child: child,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final (eyebrow, title, body) = _feats[index];
+    final (eyebrow, title, body) = _feats[widget.index];
     final size = _clamp(MediaQuery.sizeOf(context).width * 0.032, 26, 40);
+    final card = CurvedAnimation(
+      parent: _in,
+      curve: const Interval(0, 250 / 370, curve: Cubic(.2, .8, .2, 1)),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 32),
         decoration: BoxDecoration(
-          border: index == 0
+          border: widget.index == 0
               ? null
               : const Border(top: BorderSide(color: Color(0x1AFFFFFF))),
         ),
@@ -798,17 +853,20 @@ class FeaturePanel extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            AspectRatio(
-              aspectRatio: 4 / 3,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0x29FFFFFF)),
+            AnimatedBuilder(
+              animation: card,
+              builder: (_, c) => Opacity(
+                opacity: card.value,
+                child: Transform.translate(
+                  offset: Offset(0, 16 * (1 - card.value)),
+                  child: Transform.scale(
+                    scale: 0.98 + 0.02 * card.value,
+                    child: c,
+                  ),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: CustomPaint(painter: DrawingPainter(index)),
-                ),
+              ),
+              child: _GlassCard(
+                child: _Mock(index: widget.index, row: _row),
               ),
             ),
           ],
@@ -818,67 +876,384 @@ class FeaturePanel extends StatelessWidget {
   }
 }
 
-/// A feature drawing (400 x 300 box), finished, with its labels.
-class DrawingPainter extends CustomPainter {
-  DrawingPainter(this.index);
-  final int index;
+/// The glass card around an example, with its small "Example" label.
+class _GlassCard extends StatelessWidget {
+  const _GlassCard({required this.child});
+  final Widget child;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = const Color(0xD10A0A0A),
-    );
-    final grid = Paint()
-      ..color = const Color(0x0DFFFFFF)
-      ..strokeWidth = 1;
-    for (var x = 0.0; x < size.width; x += 24) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-    }
-    for (var y = 0.0; y < size.height; y += 24) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-    final d = filmDrawings[index];
-    final s = size.width / 400;
-    final stroke = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6 * s
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    for (final pl in d.lines) {
-      final path = Path()..moveTo(pl[0][0] * s, pl[0][1] * s);
-      for (var k = 1; k < pl.length; k++) {
-        path.lineTo(pl[k][0] * s, pl[k][1] * s);
-      }
-      canvas.drawPath(path, stroke);
-    }
-    for (final (x, y, txt) in d.labels) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: txt,
-          style: TextStyle(
-            color: const Color(0xFFA3A3A3),
-            fontSize: 11 * s,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.06 * 11 * s,
-            fontFamily: 'monospace',
-            fontFamilyFallback: const ['Menlo', 'Courier'],
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: const Color(0x12FFFFFF),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0x29FFFFFF)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0xCC000000),
+            blurRadius: 60,
+            offset: Offset(0, 30),
+            spreadRadius: -30,
           ),
+        ],
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          child,
+          const Positioned(
+            top: -8,
+            right: -6,
+            child: Text(
+              'EXAMPLE',
+              style: TextStyle(
+                color: Color(0xFF6F6F6F),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const _mkSmall = TextStyle(color: Color(0xFF9A9A9A), fontSize: 12.5);
+const _mkText = TextStyle(color: Colors.white, fontSize: 14);
+const _mkBold = TextStyle(
+  color: Colors.white,
+  fontSize: 14,
+  fontWeight: FontWeight.w700,
+);
+const _tabular = [FontFeature.tabularFigures()];
+
+/// A status pill: on (white), plain (glass) or dim.
+class _Pill extends StatelessWidget {
+  const _Pill(this.label, {this.on = false, this.dim = false});
+  final String label;
+  final bool on, dim;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: on ? Colors.white : const Color(0x14FFFFFF),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: on ? Colors.white : const Color(0x2EFFFFFF)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: on
+              ? Colors.black
+              : (dim ? const Color(0xFF8A8A8A) : Colors.white),
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      // the website draws SVG text from its baseline
-      tp.paint(
-        canvas,
-        Offset(
-          x * s,
-          y * s - tp.computeDistanceToActualBaseline(TextBaseline.alphabetic),
-        ),
-      );
+      ),
+    );
+  }
+}
+
+/// A row on a faint glass tile.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.children, this.padding = 12});
+  final List<Widget> children;
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: padding),
+      decoration: BoxDecoration(
+        color: const Color(0x0AFFFFFF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0x14FFFFFF)),
+      ),
+      child: Row(children: children),
+    );
+  }
+}
+
+/// The four examples, the same content as the website's `.mk` cards.
+class _Mock extends StatelessWidget {
+  const _Mock({required this.index, required this.row});
+  final int index;
+  final Widget Function(int k, Widget child) row;
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = SizedBox(height: 14);
+    const rowGap = SizedBox(height: 8);
+    switch (index) {
+      case 0:
+        const checks = [
+          'Profile reviewed',
+          'Ghana Card checked',
+          'Trade certificate',
+          'Past work seen',
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0x1FFFFFFF),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0x38FFFFFF)),
+                    ),
+                    child: const Text(
+                      'KA',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Kwame Asante', style: _mkBold),
+                        SizedBox(height: 2),
+                        Text('Electrician · Kumasi', style: _mkSmall),
+                      ],
+                    ),
+                  ),
+                  const _Pill('Verified', on: true),
+                ],
+              ),
+            ),
+            gap,
+            for (var k = 0; k < checks.length; k++) ...[
+              if (k > 0) rowGap,
+              row(
+                k,
+                _Tile(
+                  padding: 10,
+                  children: [
+                    Container(
+                      width: 20,
+                      height: 20,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        size: 14,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(checks[k], style: _mkText),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      case 1:
+        Widget step(String label, bool done) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: done ? Colors.white : const Color(0x1FFFFFFF),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  color: done ? Colors.white : const Color(0xFF8A8A8A),
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 10, right: 64),
+              child: Text(
+                'Job BX-10482 · Rewiring, East Legon',
+                style: _mkSmall,
+              ),
+            ),
+            gap,
+            const Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'GH₵900',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 38,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1.1,
+                      fontFeatures: _tabular,
+                    ),
+                  ),
+                ),
+                _Pill('Held in escrow'),
+              ],
+            ),
+            gap,
+            Row(
+              children: [
+                step('Paid in', true),
+                const SizedBox(width: 6),
+                step('Work done', true),
+                const SizedBox(width: 6),
+                step('Released', false),
+              ],
+            ),
+            gap,
+            Container(
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: const Text(
+                'Approve and release',
+                style: TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ],
+        );
+      case 2:
+        const tasks = [
+          ('Foundation', 'Done', true, false),
+          ('Blockwork', 'In progress', false, false),
+          ('Roofing', 'To do', false, true),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 10, right: 64),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('Site A-01 · East Legon', style: _mkBold),
+                  ),
+                  Text('64%', style: _mkSmall),
+                ],
+              ),
+            ),
+            gap,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: const SizedBox(
+                height: 6,
+                child: LinearProgressIndicator(
+                  value: 0.64,
+                  backgroundColor: Color(0x1AFFFFFF),
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            gap,
+            for (var k = 0; k < tasks.length; k++) ...[
+              if (k > 0) rowGap,
+              row(
+                k,
+                _Tile(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tasks[k].$1,
+                        style: _mkText.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    _Pill(tasks[k].$2, on: tasks[k].$3, dim: tasks[k].$4),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      default:
+        const items = [
+          (Icons.agriculture_outlined, 'Excavator', 'Tema · per day', 'GH₵2,500'),
+          (Icons.shopping_bag_outlined, 'Cement, 50 kg', 'Accra · per bag', 'GH₵95'),
+          (Icons.view_module_outlined, 'Sandcrete blocks', 'Kasoa · per block', 'GH₵7'),
+        ];
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var k = 0; k < items.length; k++) ...[
+                if (k > 0) rowGap,
+                row(
+                  k,
+                  _Tile(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0x14FFFFFF),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0x29FFFFFF)),
+                        ),
+                        child: Icon(items[k].$1, size: 22, color: Colors.white),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(items[k].$2, style: _mkBold),
+                            const SizedBox(height: 2),
+                            Text(items[k].$3, style: _mkSmall),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        items[k].$4,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: _tabular,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
     }
   }
-
-  @override
-  bool shouldRepaint(DrawingPainter old) => old.index != index;
 }
