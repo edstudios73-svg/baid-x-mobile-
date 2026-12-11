@@ -24,6 +24,14 @@ void main() {
     // website account screen: the checklist card counts the worker's steps
     expect(find.text('Verification checklist'), findsOneWidget);
     expect(find.text('0/11'), findsOneWidget);
+    // the menu comes in short labelled groups, like the website
+    for (final label in ['YOUR PROFILE', 'MONEY', 'MARKETPLACE', 'TEAMS']) {
+      await tester.scrollUntilVisible(find.text(label), 200);
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.scrollUntilVisible(find.text('Change password'), 100);
+    expect(find.text('SIGN-IN AND SECURITY'), findsOneWidget);
+    expect(find.text('HELP AND INFORMATION'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Log out'), 300);
     expect(find.text('Log out'), findsOneWidget);
     expect(find.text('Unable to load your profile.'), findsNothing);

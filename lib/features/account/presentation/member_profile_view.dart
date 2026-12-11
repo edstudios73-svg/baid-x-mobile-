@@ -41,58 +41,50 @@ class MemberProfileView extends ConsumerWidget {
       context.push(i < 0 ? AppRoutes.checklist : '${AppRoutes.checklist}/step/$i');
     }
 
-    final menu = <(String, String, VoidCallback)>[
-      ('Plans & billing', 'Your plan, payments and receipts.', () => context.push(AppRoutes.billing)),
-      ('Organizations', 'Teams, people, roles and access.', () => context.push(AppRoutes.orgs)),
+    // The menu comes in short groups so each account type finds things quickly (same groups as the website).
+    void go(String r) => context.push(r);
+    final edit = ('Edit profile', 'Your name, photo and details.', () => go(AppRoutes.checklist));
+    final portfolio = ('Portfolio', 'Photos of work you have finished.', () => go(AppRoutes.portfolio));
+    final certs = ('Certifications', 'Trade certificates and licences.', () => go(AppRoutes.certs));
+    final idVerify = ('Verification documents', 'Verify your identity.', () => step('Ghana Card'));
+    final wallet = ('Wallet', 'Balance, earnings and withdrawals.', () => go(AppRoutes.wallet));
+    final billing = ('Plans & billing', 'Your plan, payments and receipts.', () => go(AppRoutes.billing));
+    final orgs = ('Organizations', 'Teams, people, roles and access.', () => go(AppRoutes.orgs));
+    final materials = ('Materials', 'Building materials from suppliers.', () => go(AppRoutes.materials));
+    final equipment = ('Equipment', 'Rent or buy machines and tools.', () => go(AppRoutes.equipment));
+    final orders = ('My orders', 'Track what you have ordered.', () => go(AppRoutes.orders));
+    final groups = <(String, List<(String, String, VoidCallback)>)>[
       ...switch (type) {
         AccountType.worker => [
-            ('Edit profile', 'Update profile details.', () => context.push(AppRoutes.checklist)),
-            ('Wallet', 'Earnings, balance and withdrawals.', () => context.push(AppRoutes.wallet)),
-            ('Materials', 'Building materials from suppliers.', () => context.push(AppRoutes.materials)),
-            ('Equipment', 'Rent or buy machines and tools.', () => context.push(AppRoutes.equipment)),
-            ('Career growth', 'Experience, level and certifications.', () => context.push(AppRoutes.growth)),
-            ('Portfolio', 'Add completed works with images and descriptions.', () => context.push(AppRoutes.portfolio)),
-            ('Certifications', 'Upload trade certificates and licences.', () => context.push(AppRoutes.certs)),
-            ('Verification documents', 'Verify your identity.', () => step('Ghana Card')),
+            ('Your profile', [edit, portfolio, certs, ('Career growth', 'Experience, level and certifications.', () => go(AppRoutes.growth)), idVerify]),
+            ('Money', [wallet, billing]),
+            ('Marketplace', [materials, equipment]),
+            ('Teams', [orgs]),
           ],
         AccountType.company => [
-            ('Edit company profile', 'Update company details.', () => context.push(AppRoutes.checklist)),
-            ('Wallet', 'Add money, earnings and withdrawals.', () => context.push(AppRoutes.wallet)),
-            ('Payments', 'Worker payments and records.', () => context.push(AppRoutes.payments)),
-            ('Equipment', 'Find and request equipment.', () => context.push(AppRoutes.equipment)),
-            ('Materials', 'Find and compare materials.', () => context.push(AppRoutes.materials)),
-            ('My orders', 'Track what you have ordered.', () => context.push(AppRoutes.orders)),
-            ('Job posts', 'Post jobs and manage applicants.', () => context.go(AppRoutes.myJobs)),
-            ('Team & join code', 'Link a project manager to your company.', () => context.push(AppRoutes.teamLink)),
-            ('Verification documents', 'Verify your company.', () => step('Registration documents')),
+            ('Your profile', [('Edit company profile', 'Company name, logo and details.', () => go(AppRoutes.checklist)), ('Verification documents', 'Verify your company.', () => step('Registration documents'))]),
+            ('Work', [('Job posts', 'Post jobs and manage applicants.', () => context.go(AppRoutes.myJobs)), ('Team & join code', 'Link a project manager to your company.', () => go(AppRoutes.teamLink)), orgs]),
+            ('Money', [('Wallet', 'Add money, earnings and withdrawals.', () => go(AppRoutes.wallet)), ('Payments', 'Worker payments and records.', () => go(AppRoutes.payments)), billing]),
+            ('Marketplace', [materials, equipment, orders]),
           ],
         AccountType.projectManager => [
-            ('Edit profile', 'Update profile details.', () => context.push(AppRoutes.checklist)),
-            ('Wallet', 'Earnings, balance and withdrawals.', () => context.push(AppRoutes.wallet)),
-            ('Materials', 'Building materials from suppliers.', () => context.push(AppRoutes.materials)),
-            ('Equipment', 'Rent or buy machines and tools.', () => context.push(AppRoutes.equipment)),
-            ('Past projects', 'Show projects you have delivered.', () => context.push(AppRoutes.portfolio)),
-            ('Certifications', 'Add your project management certificates.', () => context.push(AppRoutes.certs)),
-            ('Link a company', 'Join a company with its code.', () => context.push(AppRoutes.teamLink)),
-            ('Verification documents', 'Verify your identity.', () => step('Ghana Card')),
+            ('Your profile', [edit, ('Past projects', 'Projects you have delivered.', () => go(AppRoutes.portfolio)), ('Certifications', 'Project management certificates.', () => go(AppRoutes.certs)), idVerify]),
+            ('Work', [('Link a company', 'Join a company with its code.', () => go(AppRoutes.teamLink)), orgs]),
+            ('Money', [wallet, billing]),
+            ('Marketplace', [materials, equipment]),
           ],
         AccountType.business => [
-            ('Edit business profile', 'Update business details.', () => context.push(AppRoutes.checklist)),
-            ('Wallet', 'Earnings, balance and withdrawals.', () => context.push(AppRoutes.wallet)),
-            ('Orders', 'Orders from buyers, paid through escrow.', () => context.push(AppRoutes.orders)),
-            ('Catalog', 'Manage products and equipment.', () => context.go(AppRoutes.listings)),
-            ('Portfolio', 'Show your products and past supply.', () => context.push(AppRoutes.portfolio)),
-            ('Verification documents', 'Verify your business.', () => step('Registration documents')),
+            ('Your profile', [('Edit business profile', 'Business name, logo and details.', () => go(AppRoutes.checklist)), ('Portfolio', 'Your products and past supply.', () => go(AppRoutes.portfolio)), ('Verification documents', 'Verify your business.', () => step('Registration documents'))]),
+            ('Sales', [('Catalog', 'Your products and equipment for sale or rent.', () => context.go(AppRoutes.listings)), ('Orders', 'Orders from buyers, paid through escrow.', () => go(AppRoutes.orders))]),
+            ('Money', [wallet, billing]),
+            ('Teams', [orgs]),
           ],
         AccountType.employer => [
-            ('Edit profile', 'Update profile details.', () => context.push(AppRoutes.checklist)),
-            ('Wallet', 'Add money and pay for work.', () => context.push(AppRoutes.wallet)),
-            ('Post a job', 'Hire a professional for your home.', () => context.push(AppRoutes.postJob)),
-            ('Job posts', 'Post jobs and see who applied.', () => context.go(AppRoutes.myJobs)),
-            ('Equipment', 'Rent or buy equipment from suppliers.', () => context.push(AppRoutes.equipment)),
-            ('Materials', 'Buy materials from suppliers.', () => context.push(AppRoutes.materials)),
-            ('My orders', 'Track what you have ordered.', () => context.push(AppRoutes.orders)),
-            ('Verification documents', 'Verify your identity.', () => context.push(AppRoutes.checklist)),
+            ('Your profile', [edit, ('Verification documents', 'Verify your identity.', () => go(AppRoutes.checklist))]),
+            ('Hiring', [('Post a job', 'Hire a professional for your home.', () => go(AppRoutes.postJob)), ('Job posts', 'Your jobs and who applied.', () => context.go(AppRoutes.myJobs))]),
+            ('Money', [('Wallet', 'Add money and pay for work.', () => go(AppRoutes.wallet)), billing]),
+            ('Marketplace', [materials, equipment, orders]),
+            ('Teams', [orgs]),
           ],
       },
     ];
@@ -115,8 +107,8 @@ class MemberProfileView extends ConsumerWidget {
               const SizedBox(height: 10),
               if (verified) _VerifiedCard(tier: tier!, role: type.label) else _ChecklistCard(done: cl.done, total: cl.total),
               const SizedBox(height: 10),
-              _Rows([for (final m in menu) (m.$1, m.$2, m.$3)]),
-              const SizedBox(height: 10),
+              for (final g in groups) ...[_Label(g.$1), _Rows(g.$2)],
+              const _Label('Sign-in and security'),
               _Rows([
                 ('Add email', 'Add your own email address. None is set for you.', () => openAddEmail(context, type: type)),
                 ('Change phone', 'Update the mobile number linked to this account.', () => openChangePhone(context)),
@@ -126,7 +118,7 @@ class MemberProfileView extends ConsumerWidget {
                 }),
                 ('Change password', 'Set a new password for sign-in.', () => openChangePassword(context)),
               ]),
-              const SizedBox(height: 10),
+              const _Label('Help and information'),
               _Rows([
                 ('User guide', 'How to use BAID X, step by step, for every role.', () => web('docs.html')),
                 ('Terms of service', 'Read our service terms.', () => web('terms.html')),
@@ -322,6 +314,18 @@ class _LogOut extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// A small heading above a menu group (`.acc-label`).
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+        child: Text(text.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.7, color: AppColors.muted)),
+      );
 }
 
 /// A grouped list of `.acc-row` buttons.
