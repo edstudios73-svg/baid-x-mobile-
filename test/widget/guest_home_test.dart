@@ -8,34 +8,62 @@ import 'package:baid_x_mobile/features/directory/presentation/baid_bot.dart';
 import 'package:baid_x_mobile/features/market/listing_gallery.dart';
 import 'package:baid_x_mobile/features/tabs/presentation/tab_screens.dart' show JobCard;
 import 'package:baid_x_mobile/shared/providers/app_providers.dart';
-import 'package:baid_x_mobile/features/directory/presentation/guest_home_hero.dart';
+import 'package:baid_x_mobile/features/directory/presentation/landing_film.dart';
+import 'package:baid_x_mobile/features/directory/presentation/film_data.dart';
 
-Widget _stage(double p) => MaterialApp(
-  home: Scaffold(
-    body: SizedBox(
-      height: GuestTrustStage.height,
-      child: GuestTrustStage(p: p, progress: p),
-    ),
-  ),
+Widget _film(double t) => MaterialApp(
+  home: Scaffold(body: SizedBox(width: 390, height: 844, child: FilmStage(t: t))),
 );
 
 void main() {
-  testWidgets('guest home: trust stack starts spread with the checks unticked', (t) async {
-    await t.pumpWidget(_stage(0));
-    expect(find.text('How a badge is earned'), findsOneWidget);
-    expect(find.text('Profile reviewed'), findsNWidgets(2)); // the check and its glass layer
-    final ticked = find.byWidgetPredicate((w) => w is AnimatedOpacity && w.opacity == 1);
-    expect(ticked, findsNothing, reason: 'no check is ticked before scrolling');
-    expect(find.text('Run the whole job'), findsNothing, reason: 'the old intro panel is gone');
+  testWidgets('landing film: opens on the hero with both buttons, captions come in by scroll', (t) async {
+    await t.pumpWidget(_film(0));
+    await t.pumpAndSettle();
+    expect(find.text("Ghana's work network"), findsOneWidget);
+    expect(find.text('Create your free account'), findsOneWidget);
+    expect(find.text('I already have an account'), findsOneWidget);
+    expect(find.text('Every'), findsNothing, reason: 'later captions wait for the scroll');
+    expect(find.byType(CustomPaint), findsWidgets);
+
+    await t.pumpWidget(_film(0.4));
+    expect(find.text('Every'), findsOneWidget);
+    expect(find.text('hand.'), findsOneWidget);
+    final hero = t.widget<IgnorePointer>(find.ancestor(of: find.text('Create your free account'), matching: find.byType(IgnorePointer)).first);
+    expect(hero.ignoring, isTrue, reason: 'the faded hero no longer takes taps');
+
+    await t.pumpWidget(_film(0.99));
+    expect(find.text('Every'), findsNothing);
+    expect(find.text('place.'), findsNothing, reason: 'the last caption is gone on the paper');
   });
 
-  testWidgets('guest home: scrolled through, one card and four ticked checks', (t) async {
-    await t.pumpWidget(_stage(1));
-    await t.pumpAndSettle();
-    expect(find.text('Verified by BAID X'), findsOneWidget);
-    expect(find.text('Profile reviewed'), findsOneWidget, reason: 'the layers under the card have faded out');
-    expect(find.byWidgetPredicate((w) => w is AnimatedOpacity && w.opacity == 1), findsNWidgets(4));
-    expect(find.byType(StatsPill), findsOneWidget);
+  testWidgets('landing film: timing matches the website, the plan ends on paper', (t) async {
+    expect(filmKeys.first, [0, 38, 10, 36, 5.5, 7.5]);
+    expect(filmKeys.last, [1, -40, 89, 24, 0, 5]);
+    expect(filmCaps, [[-1, 0.1], [0.19, 0.42], [0.47, 0.7], [0.74, 0.88]]);
+    expect(kFilmTravel, 4.2);
+    expect(kSayTravel, 1.4);
+    final start = FilmMix(0), end = FilmMix(1);
+    expect(start.solid, 1);
+    expect(start.paper, 0);
+    expect(end.paper, 1);
+    expect(end.plan, 1);
+    expect(end.points, 0);
+    expect(filmDrawings.length, 4);
+    expect(filmEdges.length % 6, 0);
+    expect(filmFaces.length % 12, 0);
+  });
+
+  testWidgets('landing sentence and panels: words darken, drawings draw in', (t) async {
+    Color colorOf(WidgetTester t, int i) => (((t.widget<RichText>(find.byType(RichText).first).text as TextSpan).children!.first as TextSpan).children![i] as TextSpan).style!.color!;
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: SaySentence(p: 0))));
+    expect(colorOf(t, 0), const Color(0xFFC8C8C6));
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: SaySentence(p: 1))));
+    expect(colorOf(t, 0), const Color(0xFF0C0C0A));
+
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: FeaturePanel(index: 1, p: 1)))));
+    expect(find.text('Your money moves when you say so.'), findsOneWidget);
+    final painter = t.widget<CustomPaint>(find.descendant(of: find.byType(FeaturePanel), matching: find.byType(CustomPaint)).first).painter as DrawingPainter;
+    expect(painter.p, 1);
   });
 
   testWidgets('member card: cover, kind, three fact tiles and the join date', (t) async {

@@ -31,7 +31,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Welcome to BAID X'), findsNothing);
-    expect(find.text('How a badge is earned'), findsOneWidget);
+    expect(find.text("Ghana's work network"), findsOneWidget); // the landing film's opening screen
   });
 
   testWidgets('launch screen offers continue', (tester) async {

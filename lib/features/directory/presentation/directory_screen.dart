@@ -18,6 +18,7 @@ import '../../workspace/presentation/ws_forms.dart' show openInvite;
 import 'baid_bot.dart';
 import 'directory_filters.dart';
 import 'guest_home_hero.dart';
+import 'landing_film.dart';
 import 'people_console.dart';
 import 'member_sheet.dart';
 import '../../safety/member_safety.dart' show blockedIdsProvider;
@@ -134,8 +135,8 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
                         ],
                       ),
                     ),
-                    // visitors: the website landing's trust stack folds into one card as they scroll
-                    if (!signedIn) const GuestTrustStackSliver(),
+                    // visitors: the website landing's film, sentence and drawn feature panels
+                    if (!signedIn) ...const [LandingFilmSliver(), LandingSaySliver(), LandingFeaturesSliver()],
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                       sliver: SliverList.list(
