@@ -9,7 +9,7 @@ import 'package:baid_x_mobile/features/market/listing_gallery.dart';
 import 'package:baid_x_mobile/features/tabs/presentation/tab_screens.dart' show JobCard;
 import 'package:baid_x_mobile/shared/providers/app_providers.dart';
 import 'package:baid_x_mobile/features/directory/presentation/landing_film.dart';
-import 'package:baid_x_mobile/features/directory/presentation/landing_sections.dart';
+import 'package:baid_x_mobile/features/directory/presentation/landing_scenes.dart';
 import 'package:baid_x_mobile/features/directory/presentation/film_data.dart';
 
 Widget _film(double t) => MaterialApp(
@@ -56,23 +56,27 @@ void main() {
     expect(filmFaces.length % 12, 0);
   });
 
-  testWidgets('landing sections: How it works and Who it\'s for come in fast, with the console icons', (t) async {
-    await t.pumpWidget(const MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: CustomScrollView(slivers: [LandingSectionsSliver()]))));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 850));
-    expect(find.text('How'), findsOneWidget, reason: 'the heading comes in word by word');
-    for (final s in ['Find someone verified', 'Pay into escrow', 'Approve, and they get paid']) {
-      expect(find.text(s), findsOneWidget);
+  testWidgets('landing scenes: How it works and Who it\'s for play like the film, icon drawing in, words coming in', (t) async {
+    Widget at(List<Scene> sc, double v) => MaterialApp(home: Scaffold(body: SceneStage(scenes: sc, t: v)));
+    expect(kScenePer, 0.5);
+    expect(sceneIcons['search']![0].$2, [10.5, 10.5, 6.5]);
+    expect(sceneIcons['search']![1].$2, [15.2, 15.2, 20.5, 20.5]);
+    for (final s in [...howScenes, ...whoScenes]) {
+      expect(sceneIcons.containsKey(s.$1), isTrue);
     }
-    for (final i in [Icons.search_rounded, Icons.lock_outline_rounded, Icons.account_balance_wallet_outlined]) {
-      expect(find.byIcon(i), findsOneWidget);
-    }
-    final shown = t.widgetList<Opacity>(find.ancestor(of: find.text('Pay into escrow'), matching: find.byType(Opacity)));
-    expect(shown.every((o) => o.opacity == 1), isTrue, reason: 'fully in within 850 ms');
-    await t.scrollUntilVisible(find.text('Clients'), 200);
-    for (final i in [Icons.engineering_outlined, Icons.apartment_rounded, Icons.assignment_ind_outlined, Icons.local_shipping_outlined, Icons.home_outlined]) {
-      expect(find.byIcon(i), findsOneWidget);
-    }
+    // step 2 halfway in: the lock part drawn, the first words in, the line not yet
+    final mid = sceneAt(1, 3, 0.4);
+    expect(mid.draw, inExclusiveRange(0, 1));
+    expect(mid.on, isTrue);
+    expect(sceneAt(0, 3, 0.4).on, isFalse, reason: 'step 1 has cleared');
+    await t.pumpWidget(at(howScenes, 0.55));
+    expect(find.text('Pay'), findsOneWidget);
+    expect(find.text('escrow.'), findsOneWidget);
+    expect(find.byType(CustomPaint), findsWidgets);
+    expect(find.text('Find'), findsNothing);
+    await t.pumpWidget(at(whoScenes, 0.99));
+    expect(find.text('Clients'), findsOneWidget, reason: 'the last scene stays on');
+    expect(find.text('BAID X for clients'), findsOneWidget);
   });
 
   testWidgets('landing film: the finished plan has its own caption', (t) async {

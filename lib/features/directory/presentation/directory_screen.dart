@@ -19,7 +19,7 @@ import 'baid_bot.dart';
 import 'directory_filters.dart';
 import 'guest_home_hero.dart';
 import 'landing_film.dart';
-import 'landing_sections.dart';
+import 'landing_scenes.dart';
 import 'people_console.dart';
 import 'member_sheet.dart';
 import '../../safety/member_safety.dart' show blockedIdsProvider;
@@ -137,7 +137,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
                       ),
                     ),
                     // visitors: the website landing's film and feature panels
-                    if (!signedIn) ...const [LandingFilmSliver(), LandingSectionsSliver()],
+                    if (!signedIn) ...const [LandingFilmSliver(), LandingScenesSliver(scenes: howScenes), LandingScenesSliver(scenes: whoScenes)],
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                       sliver: SliverList.list(
