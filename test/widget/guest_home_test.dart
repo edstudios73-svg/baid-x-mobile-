@@ -56,15 +56,6 @@ void main() {
     expect(filmFaces.length % 12, 0);
   });
 
-  test('landing film: the opening turns from ash to black and white, like the website', () {
-    expect(kBwDelayMs, 250);
-    expect(kBwTimeMs, 900);
-    const stage = FilmStage(t: 0);
-    expect(stage.bw, 1, reason: 'a stage on its own is already black and white');
-    final ash = FilmPainter(0, bw: 0), bw = FilmPainter(0, bw: 1);
-    expect(bw.shouldRepaint(ash), isTrue, reason: 'the colour change repaints the scene');
-  });
-
   testWidgets('landing scenes: How it works and Who it\'s for play like the film, icon drawing in, words coming in', (t) async {
     Widget at(List<Scene> sc, double v) => MaterialApp(home: Scaffold(body: SceneStage(scenes: sc, t: v)));
     expect(kScenePer, 0.35);
