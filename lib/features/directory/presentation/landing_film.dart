@@ -93,9 +93,17 @@ final List<int> _fLv = [
 double _len3(double x, double y, double z) => math.sqrt(x * x + y * y + z * z);
 
 /// Draws one frame of the film. Same maths as the website's `frame(t)`.
+/// The opening waits [kBwDelayMs] after load, then turns from ash to black and white
+/// over [kBwTimeMs] (the website's BW_DELAY and BW_TIME).
+const kBwDelayMs = 250;
+const kBwTimeMs = 900;
+
 class FilmPainter extends CustomPainter {
-  FilmPainter(this.t, {this.bottomInset = 0});
+  FilmPainter(this.t, {this.bottomInset = 0, this.bw = 1});
   final double t;
+
+  /// The opening's colour: 0 is the ash dusk, 1 our black and white (the website's `bw`).
+  final double bw;
 
   /// Height covered at the bottom (the tab bar); the scene centres in what is left.
   final double bottomInset;
@@ -195,11 +203,13 @@ class FilmPainter extends CustomPainter {
     final full = Offset.zero & size;
     // background: dusk -> black
     canvas.drawRect(full, Paint()..color = const Color(0xFF060606));
-    if (m.solid > 0.01) {
+    // the ash sky fades out as the opening turns black and white
+    final ash = m.solid * (1 - bw);
+    if (ash > 0.01) {
       final hy = cy - focal * math.tan(pitch);
       final hs = _clamp(hy / h, 0.02, 0.98);
       Color k(int v) =>
-          Color.fromRGBO(v >> 16 & 255, v >> 8 & 255, v & 255, m.solid);
+          Color.fromRGBO(v >> 16 & 255, v >> 8 & 255, v & 255, ash);
       canvas.drawRect(
         full,
         Paint()
@@ -217,7 +227,7 @@ class FilmPainter extends CustomPainter {
             Offset(w * 0.3, hy),
             math.max(w, h) * 0.6,
             [
-              Color.fromRGBO(255, 255, 255, 0.16 * m.solid),
+              Color.fromRGBO(255, 255, 255, 0.16 * ash),
               const Color(0x00FFFFFF),
             ],
           ),
@@ -226,7 +236,7 @@ class FilmPainter extends CustomPainter {
     const inkCol = Colors.white;
 
     // ground grid
-    final gridA = 0.06 * m.solid + 0.24 * m.wire + 0.12 * m.plan;
+    final gridA = (0.06 + 0.14 * bw) * m.solid + 0.24 * m.wire + 0.12 * m.plan;
     if (gridA > 0.01) {
       final g = <double>[];
       for (var x = -14.0; x <= 30; x += 2) {
@@ -286,7 +296,11 @@ class FilmPainter extends CustomPainter {
         list.add((
           (vs[0][2] + vs[1][2] + vs[2][2] + vs[3][2]) / 4,
           path,
-          (34 + lit * 150 + (ny > 0.9 ? 18 : 0)).round(),
+          _mix(
+            34 + lit * 150 + (ny > 0.9 ? 18 : 0),
+            10 + lit * 46 + (ny > 0.9 ? 6 : 0),
+            bw,
+          ).round(),
           lit,
         ));
       }
@@ -310,7 +324,7 @@ class FilmPainter extends CustomPainter {
 
     // wireframe, lifted floor by floor in the exploded view, with the line of light
     // scanning top to bottom
-    final wireA = 0.14 * m.solid + 0.85 * m.wire;
+    final wireA = (0.14 + 0.62 * bw) * m.solid + 0.85 * m.wire;
     final scanY = _mix(8.5, -0.5, _clamp((t - 0.14) / 0.2));
     if (wireA > 0.01 || m.glow > 0.01) {
       final g = <double>[];
@@ -328,7 +342,7 @@ class FilmPainter extends CustomPainter {
         }
       }
       if (wireA > 0.01) {
-        lines(g, m.solid > 0.5 ? const Color(0xFFD9D9DC) : inkCol, wireA, 1);
+        lines(g, m.solid > 0.5 && bw < 0.5 ? const Color(0xFFD9D9DC) : inkCol, wireA, 1);
       }
       for (var k = 0; k < 3; k++) {
         lines(glow[k], Colors.white, m.glow * (0.35 + k * 0.32), 2);
@@ -348,7 +362,8 @@ class FilmPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(FilmPainter old) => old.t != t || old.bottomInset != bottomInset;
+  bool shouldRepaint(FilmPainter old) =>
+      old.t != t || old.bottomInset != bottomInset || old.bw != bw;
 }
 
 /// The film as a sliver: the stage holds the screen for [kFilmTravel] viewport heights
@@ -381,7 +396,17 @@ class LandingFilmSliver extends StatelessWidget {
                   top: scrolled,
                   height: stage,
                   // the part of the stage still below the screen while the header row is in view
-                  child: FilmStage(t: t, hidden: stage - math.min(stage, c.remainingPaintExtent)),
+                  // the opening turns from ash to black and white by itself after load
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: kBwDelayMs + kBwTimeMs),
+                    curve: const Interval(kBwDelayMs / (kBwDelayMs + kBwTimeMs), 1, curve: Curves.easeInOut),
+                    builder: (context, bw, _) => FilmStage(
+                      t: t,
+                      bw: bw,
+                      hidden: stage - math.min(stage, c.remainingPaintExtent),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -399,10 +424,14 @@ class FilmStage extends StatelessWidget {
     this.calm = false,
     this.minHeight = 0,
     this.hidden = 0,
+    this.bw = 1,
     super.key,
   });
   final double t;
   final bool calm;
+
+  /// The opening's colour, ash (0) to black and white (1).
+  final double bw;
   final double minHeight;
 
   /// Height of the stage below the bottom of the screen; captions and the scene stay clear of it.
@@ -420,7 +449,7 @@ class FilmStage extends StatelessWidget {
       Positioned.fill(
         child: RepaintBoundary(
           child: CustomPaint(
-            painter: FilmPainter(t, bottomInset: MediaQuery.sizeOf(context).width > 900 ? 0 : 110 + pad + hidden),
+            painter: FilmPainter(t, bw: bw, bottomInset: MediaQuery.sizeOf(context).width > 900 ? 0 : 110 + pad + hidden),
           ),
         ),
       ),
