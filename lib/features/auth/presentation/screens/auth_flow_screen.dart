@@ -700,7 +700,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
     final valid = Validators.ghanaPhone(_phone.text) == null;
     return _page(
       title: 'Phone number',
-      sub: _mode == 'reset' ? 'Enter the number on your account. We\'ll text you a code.' : 'A verification code will be sent to this number.',
+      sub: _mode == 'reset' ? 'We\'ll send a code by SMS and WhatsApp to the number on your account.' : 'We\'ll send a code to this number by SMS and WhatsApp.',
       children: [_PhoneField(controller: _phone, autofocus: true, key: const Key('phone'), valid: valid), _err()],
       foot: [PillButton(label: 'Continue', loading: _busy, onPressed: valid ? _sendCode : null)],
     );
@@ -711,7 +711,7 @@ class _AuthFlowScreenState extends ConsumerState<AuthFlowScreen> {
     return _page(
       art: const Padding(padding: EdgeInsets.only(bottom: 18), child: CodeArt()),
       title: 'Confirmation',
-      sub: 'Enter the 6-digit code sent to $_shownPhone.',
+      sub: 'Enter the 6-digit code sent to $_shownPhone by SMS or WhatsApp. Either code works.',
       children: [
         _Otp(controller: _code, focus: _codeFocus, state: _otpState, onComplete: _verify),
         const SizedBox(height: 6),

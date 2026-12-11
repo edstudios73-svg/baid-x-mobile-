@@ -43,7 +43,7 @@ abstract class AuthRepository {
   Future<void> signInWithEmail({required String email, required String password});
   Future<void> signInWithPhone({required String phone, required String password});
 
-  /// Sends a one-time code by SMS through the website's server.
+  /// Sends a one-time code by SMS and WhatsApp through the website's server.
   Future<void> startPhoneCode({required String phone, required PhoneCodePurpose purpose});
 
   /// Checks the code and signs the member in (a brand-new account for sign-up).
