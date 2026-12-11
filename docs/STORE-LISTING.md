@@ -102,7 +102,7 @@ Target audience (Play): 18 and over.
 
 ## 7. App review
 
-**Demo account (both stores ask for one):** the reviewer member `review@baidencreatives.org` (worker, "App Review") exists. Its password is with the owner, not in Git. Put the email and password in:
+**Demo account (both stores ask for one):** before you submit, sign up as a normal member (a worker is simplest), complete the profile, then put its email and password in:
 - Play Console → App content → App access → "All or some functionality is restricted".
 - App Store Connect → App Review Information → Sign-in required.
 
