@@ -27,12 +27,14 @@ const List<List<double>> filmKeys = [
   [1, -40, 89, 24, 0, 5],
 ];
 
-/// Caption windows [in, out]; the first is the opening screen, shown on load.
+/// Caption windows [in, out]; the first is the opening screen, shown on load, and the
+/// last stays on over the finished plan.
 const List<List<double>> filmCaps = [
   [-1, 0.1],
   [0.19, 0.42],
   [0.47, 0.7],
   [0.74, 0.88],
+  [0.9, 1.08],
 ];
 
 /// How far the film holds the screen, in viewport heights (short, so it never drags).
@@ -623,6 +625,10 @@ const _capText = [
   (
     'Plan, hire and pay in one place.',
     'Jobs, chats, projects, teams and payments, from the first drawing to the last block.',
+  ),
+  (
+    'Start free, in a minute.',
+    'Sign up with your phone or email, then post your first job or find work near you today.',
   ),
 ];
 
