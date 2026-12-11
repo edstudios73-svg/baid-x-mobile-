@@ -562,10 +562,8 @@ class _HeroCaption extends StatelessWidget {
                   const TextSpan(
                     text: 'Hire verified people. ',
                     children: [
-                      TextSpan(
-                        text: 'Pay only when the work is done.',
-                        style: TextStyle(color: Color(0xFF9A9A9A)),
-                      ),
+                      // the whole headline is white, like the website
+                      TextSpan(text: 'Pay only when the work is done.'),
                     ],
                   ),
                   style: _capTitle(h1)
